@@ -51,7 +51,7 @@ export const useSettingsStore = create<SettingsState>()(
       language: 'en',
       expressionStyle: 0,
       limitClanBattleNum: true,
-      theme: 'system',
+      theme: 'dark',
       corsProxyUrl: '',
       imageCdnBase: API_URL,
       appIconId: DEFAULT_APP_ICON_ID,
