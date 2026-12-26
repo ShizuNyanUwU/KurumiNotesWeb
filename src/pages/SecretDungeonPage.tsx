@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { CalendarDays, Layers, Loader2, Shield, Skull } from 'lucide-react';
 import { DbSetupView } from '../components/DbSetupView';
+import { ElementalWeaknessBadges } from '../components/ElementalWeaknessBadges';
 import { IconImg } from '../components/IconImg';
 import { formatDateShort } from '../domain/CalendarBuilder';
 import {
@@ -155,6 +156,11 @@ export function SecretDungeonPage() {
                     <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                       Lv.{lead.level} · HP {formatCompactHp(lead.property.hp)}
                     </div>
+                    {lead.talentWeakness && (
+                      <div className="mt-1">
+                        <ElementalWeaknessBadges weakness={lead.talentWeakness} compact />
+                      </div>
+                    )}
                   </div>
                   <div className="flex items-center gap-2 text-xs tabular-nums">
                     <div className="rounded-lg bg-slate-50 px-2.5 py-1 dark:bg-slate-800/70">

@@ -91,6 +91,8 @@ export function CharaListPage() {
   const loading = useCharaStore((s) => s.loading);
   const error = useCharaStore((s) => s.error);
   const hasTalentTable = useCharaStore((s) => s.hasTalentTable);
+  const hasRoleTable = useCharaStore((s) => s.hasRoleTable);
+  const hasLimitedColumn = useCharaStore((s) => s.hasLimitedColumn);
 
   const [search, setSearch] = useState('');
   const [unitNameOnly, setUnitNameOnly] = useState(false);
@@ -98,9 +100,34 @@ export function CharaListPage() {
   const [positionFilter, setPositionFilter] = useState<0 | 1 | 2 | 3>(0);
   const [atkFilter, setAtkFilter] = useState<0 | 1 | 2>(0);
   const [elementFilter, setElementFilter] = useState<number>(0);
+  const [roleFilter, setRoleFilter] = useState<number>(0);
+  const [limitedFilter, setLimitedFilter] = useState<'all' | 'limited' | 'permanent'>('all');
   const [onlySixStar, setOnlySixStar] = useState(false);
   const [sortKey, setSortKey] = useState<SortKey>('release');
   const [sortDesc, setSortDesc] = useState(true);
+
+  const roleLabel = (r: number) => {
+    switch (r) {
+      case 1:
+        return w.roleAttacker;
+      case 2:
+        return w.roleBreaker;
+      case 3:
+        return w.roleBuffer;
+      case 4:
+        return w.roleDebuffer;
+      case 5:
+        return w.roleBooster;
+      case 6:
+        return w.roleHealer;
+      case 7:
+        return w.roleTank;
+      case 8:
+        return w.roleJammer;
+      default:
+        return '';
+    }
+  };
 
   const elementLabel = (el: number) => {
     switch (el) {
@@ -128,6 +155,9 @@ export function CharaListPage() {
       if (positionFilter !== 0 && c.position !== positionFilter) return false;
       if (atkFilter !== 0 && c.atkType !== atkFilter) return false;
       if (elementFilter !== 0 && c.element !== elementFilter) return false;
+      if (roleFilter !== 0 && c.role !== roleFilter) return false;
+      if (limitedFilter === 'limited' && !c.isLimited) return false;
+      if (limitedFilter === 'permanent' && c.isLimited) return false;
       if (onlySixStar && c.maxRarity < 6) return false;
       if (!matchesCharaSearch(c, search, searchOptions)) return false;
       return true;
@@ -153,6 +183,8 @@ export function CharaListPage() {
     positionFilter,
     atkFilter,
     elementFilter,
+    roleFilter,
+    limitedFilter,
     onlySixStar,
     sortKey,
     sortDesc,
@@ -315,6 +347,37 @@ export function CharaListPage() {
             </select>
           )}
 
+          {/* Role select */}
+          {hasRoleTable && (
+            <select
+              aria-label="Role"
+              value={roleFilter}
+              onChange={(e) => setRoleFilter(Number(e.target.value))}
+              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-medium dark:border-slate-700 dark:bg-slate-800"
+            >
+              <option value={0}>{w.roleAll}</option>
+              {[1, 2, 3, 4, 5, 6, 7, 8].map((r) => (
+                <option key={r} value={r}>
+                  {roleLabel(r)}
+                </option>
+              ))}
+            </select>
+          )}
+
+          {/* Limited / Permanent select */}
+          {hasLimitedColumn && (
+            <select
+              aria-label="Availability"
+              value={limitedFilter}
+              onChange={(e) => setLimitedFilter(e.target.value as 'all' | 'limited' | 'permanent')}
+              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-medium dark:border-slate-700 dark:bg-slate-800"
+            >
+              <option value="all">{w.availabilityAll}</option>
+              <option value="limited">{w.limitedBadge}</option>
+              <option value="permanent">{w.permanentBadge}</option>
+            </select>
+          )}
+
           {/* 6-star toggle */}
           <button
             type="button"
@@ -383,25 +446,43 @@ export function CharaListPage() {
                   <div className="truncate font-bold text-sm text-slate-900 group-hover:text-indigo-600 dark:text-white dark:group-hover:text-indigo-400">
                     {c.unitName}
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold">
-                    <span
-                      className={`rounded px-1.5 py-0.5 ${
-                        c.position === 1
-                          ? 'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300'
-                          : c.position === 2
-                            ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300'
-                            : 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300'
-                      }`}
-                    >
-                      {posLabel(c.position)} {c.searchAreaWidth}
-                    </span>
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                      {c.atkType === 1 ? w.attackPhys : w.attackMag}
-                    </span>
-                    {c.element > 0 && elStyle && (
-                      <span className={`rounded px-1.5 py-0.5 ${elStyle.bg} ${elStyle.text}`}>
-                        {elementLabel(c.element)}
+                  <div className="space-y-1 text-[10px] font-semibold">
+                    {/* Row 1: Position / Attack Type / Element */}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`rounded px-1.5 py-0.5 ${
+                          c.position === 1
+                            ? 'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300'
+                            : c.position === 2
+                              ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300'
+                              : 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300'
+                        }`}
+                      >
+                        {posLabel(c.position)} {c.searchAreaWidth}
                       </span>
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                        {c.atkType === 1 ? w.attackPhys : w.attackMag}
+                      </span>
+                      {c.element > 0 && elStyle && (
+                        <span className={`rounded px-1.5 py-0.5 ${elStyle.bg} ${elStyle.text}`}>
+                          {elementLabel(c.element)}
+                        </span>
+                      )}
+                    </div>
+                    {/* Row 2: Role / Limited (always fixed on row 2 for uniform card rhythm) */}
+                    {(hasRoleTable || hasLimitedColumn) && (
+                      <div className="flex min-h-[18px] flex-wrap items-center gap-1.5">
+                        {c.role > 0 && (
+                          <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
+                            {roleLabel(c.role)}
+                          </span>
+                        )}
+                        {hasLimitedColumn && c.isLimited && (
+                          <span className="rounded bg-pink-100 px-1.5 py-0.5 text-pink-700 dark:bg-pink-500/20 dark:text-pink-300">
+                            {w.limitedBadge}
+                          </span>
+                        )}
+                      </div>
                     )}
                   </div>
                   <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">

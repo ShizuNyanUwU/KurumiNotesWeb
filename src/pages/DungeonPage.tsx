@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { Castle, Layers, Loader2, Search, Shield } from 'lucide-react';
 import { DbSetupView } from '../components/DbSetupView';
+import { ElementalWeaknessBadges } from '../components/ElementalWeaknessBadges';
 import { IconImg } from '../components/IconImg';
 import {
   formatCompactHp,
@@ -174,6 +175,8 @@ export function DungeonPage() {
                     </div>
                   </div>
                 </div>
+
+                <ElementalWeaknessBadges weakness={lead.talentWeakness} compact />
 
                 <div className="sr-only">{formatLargeNumber(lead.property.hp)}</div>
               </NavLink>

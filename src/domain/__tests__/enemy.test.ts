@@ -37,6 +37,7 @@ function makeEnemy(overrides: Partial<Enemy> & { hp?: number; def?: number; magi
     attackPatterns: [],
     skills: [],
     resistList: [],
+    talentWeakness: null,
     summonEnemyIds: [],
   };
 }

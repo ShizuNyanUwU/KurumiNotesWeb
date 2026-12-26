@@ -5,6 +5,7 @@ export interface CharaSearchOptions {
 
 export interface SearchableChara {
   unitName: string;
+  unitNameJp?: string;
   actualName: string;
   kana: string;
   unitId: number;
@@ -27,8 +28,13 @@ export function matchesCharaSearch(
     options.excludeAltName ? stripAltName(chara.unitName) : chara.unitName
   ).toLowerCase();
 
+  const rawJp = chara.unitNameJp ?? '';
+  const jpNameTarget = rawJp
+    ? (options.excludeAltName ? stripAltName(rawJp) : rawJp).toLowerCase()
+    : '';
+
   if (options.unitNameOnly) {
-    return unitNameTarget.includes(q);
+    return unitNameTarget.includes(q) || (jpNameTarget.length > 0 && jpNameTarget.includes(q));
   }
 
   const kanaTarget = (
@@ -37,6 +43,7 @@ export function matchesCharaSearch(
 
   return (
     unitNameTarget.includes(q) ||
+    (jpNameTarget.length > 0 && jpNameTarget.includes(q)) ||
     chara.actualName.toLowerCase().includes(q) ||
     kanaTarget.includes(q) ||
     String(chara.unitId).includes(q)

@@ -25,6 +25,7 @@ export function CharaDetailsPage() {
 
   const chara = useCharaStore((s) => s.charaMap[unitId]);
   const loading = useCharaStore((s) => s.loading);
+  const hasLimitedColumn = useCharaStore((s) => s.hasLimitedColumn);
 
   const [useSixStarArt, setUseSixStarArt] = useState(true);
   const [skillLevel, setSkillLevel] = useState<number | null>(null);
@@ -73,6 +74,19 @@ export function CharaDetailsPage() {
   const fallbackExpr = ['Values', 'Formulas', 'Original'];
   const posLabel =
     chara.position === 1 ? w.positionFront : chara.position === 2 ? w.positionMid : w.positionBack;
+  const roleLabel = (() => {
+    switch (chara.role) {
+      case 1: return w.roleAttacker;
+      case 2: return w.roleBreaker;
+      case 3: return w.roleBuffer;
+      case 4: return w.roleDebuffer;
+      case 5: return w.roleBooster;
+      case 6: return w.roleHealer;
+      case 7: return w.roleTank;
+      case 8: return w.roleJammer;
+      default: return '';
+    }
+  })();
 
   return (
     <div className="space-y-5">
@@ -120,7 +134,24 @@ export function CharaDetailsPage() {
                 <span className="rounded-md bg-white/20 backdrop-blur px-2 py-0.5 text-[11px] font-semibold">
                   {chara.atkType === 1 ? w.attackPhys : w.attackMag}
                 </span>
+                {roleLabel && (
+                  <span className="rounded-md bg-indigo-500/80 backdrop-blur px-2 py-0.5 text-[11px] font-semibold text-white">
+                    {roleLabel}
+                  </span>
+                )}
+                {hasLimitedColumn && (
+                  <span
+                    className={`rounded-md backdrop-blur px-2 py-0.5 text-[11px] font-semibold text-white ${
+                      chara.isLimited ? 'bg-pink-500/85' : 'bg-emerald-500/75'
+                    }`}
+                  >
+                    {chara.isLimited ? w.limitedBadge : w.permanentBadge}
+                  </span>
+                )}
               </div>
+              {chara.unitNameJp && chara.unitNameJp !== chara.unitName && (
+                <p className="text-xs text-white/75 truncate">{chara.unitNameJp}</p>
+              )}
               <p className="text-xs text-white/80 truncate mt-0.5">
                 {chara.guild} • {chara.actualName} • CV: {chara.voice}
               </p>

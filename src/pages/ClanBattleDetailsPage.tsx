@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, useParams } from 'react-router-dom';
 import { ArrowLeft, CalendarDays, Layers, Loader2, Shield, Swords } from 'lucide-react';
 import { DbSetupView } from '../components/DbSetupView';
+import { ElementalWeaknessBadges } from '../components/ElementalWeaknessBadges';
 import { IconImg } from '../components/IconImg';
 import { formatDateShort } from '../domain/CalendarBuilder';
 import {
@@ -226,6 +227,9 @@ export function ClanBattleDetailsPage() {
                         </div>
                       </div>
                     </div>
+
+                    {/* Elemental Weakness Badges */}
+                    <ElementalWeaknessBadges weakness={enemy.talentWeakness} compact />
 
                     {/* Multi-target per-part sub-pills */}
                     {defSummary.isMultiTarget && (

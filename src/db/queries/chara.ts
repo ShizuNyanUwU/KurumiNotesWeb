@@ -9,8 +9,15 @@ import {
   buildSkill,
   type RawSkillActionRow,
   type RawSkillRow,
+  type RfSkillVariant,
   type Skill,
 } from '../../domain/Skill';
+
+interface RawRfSkillRef {
+  minLv: number;
+  maxLv: number;
+  rfSkillId: number;
+}
 
 export interface EquipmentPieceInfo {
   equipmentId: number;
@@ -24,6 +31,8 @@ export interface LoadedCharaBundle {
   equipmentMap: Record<number, Equipment>;
   equipmentPieces: Record<number, EquipmentPieceInfo>;
   hasTalentTable: boolean;
+  hasRoleTable: boolean;
+  hasLimitedColumn: boolean;
   maxCharaLevel: number;
   maxCharaRank: number;
   maxUniqueEquipmentLevel: number;
@@ -58,6 +67,7 @@ function mapRawSkillList(
   row: Record<string, unknown>,
   rawSkillMap: Map<number, RawSkillRow>,
   rawActionMap: Map<number, RawSkillActionRow>,
+  rfMap?: Map<number, RawRfSkillRef[]>,
 ): Skill[] {
   const entries: [string, SkillClass][] = [
     ['union_burst', SkillClass.UB],
@@ -104,7 +114,23 @@ function mapRawSkillList(
     const id = asNum(row[col]);
     if (id > 0) {
       const skill = buildSkill(id, sc, rawSkillMap, rawActionMap, 0);
-      if (skill) result.push(skill);
+      if (skill) {
+        const rfRefs = rfMap?.get(id);
+        if (rfRefs && rfRefs.length > 0) {
+          const rfVariants: RfSkillVariant[] = [];
+          for (const ref of rfRefs) {
+            const rfSkill = buildSkill(ref.rfSkillId, sc, rawSkillMap, rawActionMap, 0);
+            if (rfSkill) {
+              rfVariants.push({ minLv: ref.minLv, maxLv: ref.maxLv, skill: rfSkill });
+            }
+          }
+          rfVariants.sort((a, b) => a.minLv - b.minLv);
+          if (rfVariants.length > 0) {
+            skill.rfVariants = rfVariants;
+          }
+        }
+        result.push(skill);
+      }
     }
   }
   return result;
@@ -200,11 +226,25 @@ export async function loadCharaBundle(): Promise<LoadedCharaBundle> {
   const hasTalentTable = has('unit_talent');
   const hasConversionTable = has('unit_conversion');
   const hasActualBg = has('actual_unit_background');
+  const hasRoleTable = has('unit_role_data');
+  const hasRfTable = has('unit_skill_data_rf');
+
+  const unitDataCols = new Set<string>();
+  if (has('unit_data')) {
+    const colRows = await dbClient.query('PRAGMA table_info(unit_data)');
+    for (const r of colRows) {
+      if (r.name) unitDataCols.add(String(r.name));
+    }
+  }
+  const hasLimitedColumn = unitDataCols.has('is_limited');
+  const hasUnitNameJpColumn = unitDataCols.has('unit_name_jp');
 
   // 1. Load basic charas
   const selectParts = [
     'ud.unit_id',
     'ud.unit_name',
+    hasUnitNameJpColumn ? 'ud.unit_name_jp' : "'' AS unit_name_jp",
+    hasLimitedColumn ? 'IFNULL(ud.is_limited, 0) AS is_limited' : '0 AS is_limited',
     'ud.kana',
     'ud.prefab_id',
     'ud.move_speed',
@@ -229,6 +269,7 @@ export async function loadCharaBundle(): Promise<LoadedCharaBundle> {
     hasActualBg ? "IFNULL(au.unit_name, ud.unit_name) AS actual_name" : 'ud.unit_name AS actual_name',
     hasTalentTable ? 'IFNULL(ut.talent_id, 0) AS talent_id' : '0 AS talent_id',
     hasConversionTable ? 'IFNULL(uc.unit_id, 0) AS unit_conversion_id' : '0 AS unit_conversion_id',
+    hasRoleTable ? 'IFNULL(ur.unit_role_id, 0) AS unit_role_id' : '0 AS unit_role_id',
   ];
 
   const joins = [
@@ -241,6 +282,7 @@ export async function loadCharaBundle(): Promise<LoadedCharaBundle> {
     hasConversionTable
       ? 'LEFT JOIN unit_conversion AS uc ON ud.unit_id = uc.original_unit_id'
       : '',
+    hasRoleTable ? 'LEFT JOIN unit_role_data AS ur ON ud.unit_id = ur.unit_id' : '',
   ].filter(Boolean);
 
   const basicSql = `SELECT ${selectParts.join(', ')} ${joins.join(' ')} WHERE ud.comment <> '' AND ud.unit_id < 400000`;
@@ -504,6 +546,28 @@ export async function loadCharaBundle(): Promise<LoadedCharaBundle> {
     unitSkillRowMap.set(asNum(row.unit_id), row);
   }
 
+  const rfMap = new Map<number, RawRfSkillRef[]>();
+  const extraRfSkillIds: number[] = [];
+  if (hasRfTable) {
+    const rfRows = await dbClient.query(
+      'SELECT skill_id, min_lv, max_lv, rf_skill_id FROM unit_skill_data_rf',
+    );
+    for (const row of rfRows) {
+      const baseId = asNum(row.skill_id);
+      const rfSkillId = asNum(row.rf_skill_id);
+      if (baseId > 0 && rfSkillId > 0) {
+        const list = rfMap.get(baseId) ?? [];
+        list.push({
+          minLv: asNum(row.min_lv),
+          maxLv: asNum(row.max_lv, -1),
+          rfSkillId,
+        });
+        rfMap.set(baseId, list);
+        extraRfSkillIds.push(rfSkillId);
+      }
+    }
+  }
+
   const rawSkillMap = new Map<number, RawSkillRow>();
   if (has('skill_data')) {
     const rows = await dbClient.query(
@@ -512,6 +576,16 @@ export async function loadCharaBundle(): Promise<LoadedCharaBundle> {
     for (const row of rows) {
       const s = buildRawSkillRow(row);
       rawSkillMap.set(s.skill_id, s);
+    }
+    const missingRfIds = [...new Set(extraRfSkillIds.filter((id) => !rawSkillMap.has(id)))];
+    if (missingRfIds.length > 0) {
+      const extraRows = await dbClient.query(
+        `SELECT * FROM skill_data WHERE skill_id IN (${missingRfIds.join(',')})`,
+      );
+      for (const row of extraRows) {
+        const s = buildRawSkillRow(row);
+        rawSkillMap.set(s.skill_id, s);
+      }
     }
   }
 
@@ -523,6 +597,25 @@ export async function loadCharaBundle(): Promise<LoadedCharaBundle> {
     for (const row of rows) {
       const a = buildRawActionRow(row);
       rawActionMap.set(a.action_id, a);
+    }
+    const missingActionIds = new Set<number>();
+    for (const rfId of extraRfSkillIds) {
+      const rfRaw = rawSkillMap.get(rfId);
+      if (!rfRaw) continue;
+      for (const ref of rfRaw.actionIds) {
+        if (ref.actionId > 0 && !rawActionMap.has(ref.actionId)) {
+          missingActionIds.add(ref.actionId);
+        }
+      }
+    }
+    if (missingActionIds.size > 0) {
+      const extraActions = await dbClient.query(
+        `SELECT * FROM skill_action WHERE action_id IN (${[...missingActionIds].join(',')})`,
+      );
+      for (const row of extraActions) {
+        const a = buildRawActionRow(row);
+        rawActionMap.set(a.action_id, a);
+      }
     }
   }
 
@@ -622,7 +715,7 @@ export async function loadCharaBundle(): Promise<LoadedCharaBundle> {
 
     const skillLookupId = unitConversionId !== 0 ? unitConversionId : unitId;
     const skillRow = unitSkillRowMap.get(skillLookupId);
-    const skills = skillRow ? mapRawSkillList(skillRow, rawSkillMap, rawActionMap) : [];
+    const skills = skillRow ? mapRawSkillList(skillRow, rawSkillMap, rawActionMap, rfMap) : [];
 
     const rawPatterns = attackPatternMap.get(skillLookupId) ?? [];
     const attackPatterns = rawPatterns.map((pr) =>
@@ -653,12 +746,15 @@ export async function loadCharaBundle(): Promise<LoadedCharaBundle> {
       charaId,
       prefabId: asNum(row.prefab_id),
       unitName,
+      unitNameJp: asStr(row.unit_name_jp),
       actualName: asStr(row.actual_name, unitName),
       kana: asStr(row.kana),
       searchAreaWidth,
       position,
       atkType,
       element: asNum(row.talent_id),
+      role: asNum(row.unit_role_id),
+      isLimited: asNum(row.is_limited) === 1,
       moveSpeed: asNum(row.move_speed),
       guildId: asNum(row.guild_id),
       normalAtkCastTime: asNum(row.normal_atk_cast_time),
@@ -712,6 +808,8 @@ export async function loadCharaBundle(): Promise<LoadedCharaBundle> {
     equipmentMap: equipmentMapObj,
     equipmentPieces,
     hasTalentTable,
+    hasRoleTable,
+    hasLimitedColumn,
     maxCharaLevel,
     maxCharaRank,
     maxUniqueEquipmentLevel,

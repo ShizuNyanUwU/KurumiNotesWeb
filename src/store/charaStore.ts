@@ -17,6 +17,8 @@ interface CharaStoreState {
   equipmentPieces: Record<number, EquipmentPieceInfo>;
   equipmentUsageMap: Record<number, EquipmentUsageEntry[]>;
   hasTalentTable: boolean;
+  hasRoleTable: boolean;
+  hasLimitedColumn: boolean;
   maxCharaLevel: number;
   maxCharaRank: number;
   maxUniqueEquipmentLevel: number;
@@ -38,6 +40,8 @@ export const useCharaStore = create<CharaStoreState>((set, get) => ({
   equipmentPieces: {},
   equipmentUsageMap: {},
   hasTalentTable: false,
+  hasRoleTable: false,
+  hasLimitedColumn: false,
   maxCharaLevel: 100,
   maxCharaRank: 30,
   maxUniqueEquipmentLevel: 300,
@@ -76,6 +80,8 @@ export const useCharaStore = create<CharaStoreState>((set, get) => ({
         equipmentPieces: bundle.equipmentPieces,
         equipmentUsageMap,
         hasTalentTable: bundle.hasTalentTable,
+        hasRoleTable: bundle.hasRoleTable,
+        hasLimitedColumn: bundle.hasLimitedColumn,
         maxCharaLevel: bundle.maxCharaLevel,
         maxCharaRank: bundle.maxCharaRank,
         maxUniqueEquipmentLevel: bundle.maxUniqueEquipmentLevel,
@@ -98,6 +104,8 @@ export const useCharaStore = create<CharaStoreState>((set, get) => ({
       minionMap: {},
       equipmentMap: {},
       equipmentList: [],
+      hasRoleTable: false,
+      hasLimitedColumn: false,
       equipmentPieces: {},
       equipmentUsageMap: {},
       hasTalentTable: false,

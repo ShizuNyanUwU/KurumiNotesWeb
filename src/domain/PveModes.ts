@@ -99,3 +99,64 @@ export interface SpEventEntry {
   waveGroupId: number;
   enemies: Enemy[];
 }
+
+export interface BattleEffectEntry {
+  id: number;
+  name: string;
+  description: string;
+  iconName: string;
+}
+
+export interface DeepQuestArea {
+  areaId: number;
+  talentId: number;
+  areaName: string;
+  questCount: number;
+}
+
+export interface DeepQuestEntry {
+  questId: number;
+  areaId: number;
+  questName: string;
+  recommendedKnightRank: number;
+  limitTime: number;
+  waveGroupIds: number[];
+  enemyIds: number[];
+  enemies: Enemy[];
+  effects: BattleEffectEntry[];
+}
+
+export interface AbyssSeason {
+  abyssId: number;
+  title: string;
+  talentId: number;
+  startTimeStr: string;
+  endTimeStr: string;
+  startTime: Date | null;
+  endTime: Date | null;
+}
+
+export interface AbyssBattleEntry {
+  id: number;
+  abyssId: number;
+  kind: 'boss' | 'quest';
+  title: string;
+  difficulty: number;
+  scoreRate: number;
+  limitTime: number;
+  waveGroupId: number;
+  enemies: Enemy[];
+  effects: BattleEffectEntry[];
+}
+
+export type LabyrinthQuestType = 1 | 2 | 3 | 4;
+
+export interface LabyrinthWaveEntry {
+  questType: LabyrinthQuestType;
+  waveGroupId: number;
+  sampleQuestId: number;
+  questCount: number;
+  questName: string;
+  limitTime: number;
+  enemies: Enemy[];
+}

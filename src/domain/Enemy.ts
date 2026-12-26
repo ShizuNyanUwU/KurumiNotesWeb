@@ -60,6 +60,7 @@ export interface Enemy {
   attackPatterns: AttackPattern[];
   skills: Skill[];
   resistList: EnemyResistEntry[];
+  talentWeakness: [number, number, number, number, number] | null;
   summonEnemyIds: number[];
 }
 

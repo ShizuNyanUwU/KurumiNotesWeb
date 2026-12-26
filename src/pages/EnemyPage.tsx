@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { AttackPatternBar } from '../components/AttackPatternBar';
 import { DbSetupView } from '../components/DbSetupView';
+import { ElementalWeaknessBadges } from '../components/ElementalWeaknessBadges';
 import { IconImg } from '../components/IconImg';
 import { SkillCard } from '../components/SkillCard';
 import { loadEnemiesByIds } from '../db/queries/pve';
@@ -324,6 +325,10 @@ export function EnemyPage() {
                 value={formatLargeNumber(enemy.property.energyReduceRate)}
               />
             </div>
+
+            {enemy.talentWeakness && (
+              <ElementalWeaknessBadges weakness={enemy.talentWeakness} />
+            )}
 
             {defSummary?.isMultiTarget &&
               enemy.property.def === 0 &&

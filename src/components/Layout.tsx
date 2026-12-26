@@ -5,10 +5,12 @@ import {
   Castle,
   ChevronLeft,
   ChevronRight,
+  Compass,
   Database,
   Flame,
   GitCompare,
   Info,
+  Layers,
   Menu,
   Moon,
   Package,
@@ -21,6 +23,7 @@ import {
   Swords,
   Users,
   X,
+  Zap,
 } from 'lucide-react';
 import { SUPPORTED_LOCALES, useI18n, type Locale } from '../i18n';
 import { useDbStore } from '../store/dbStore';
@@ -74,6 +77,9 @@ export function Layout({ children }: { children: ReactNode }) {
         { to: '/clan-battle', label: t('title_clan_battle'), icon: Swords },
         { to: '/dungeon', label: t('title_dungeon'), icon: Castle },
         { to: '/secret-dungeon', label: t('title_secret_dungeon'), icon: Skull },
+        { to: '/deep-quest', label: w.navDeepQuest, icon: Layers },
+        { to: '/abyss-raid', label: w.navAbyssRaid, icon: Zap },
+        { to: '/labyrinth', label: w.navLabyrinth, icon: Compass },
         { to: '/hatsune', label: t('title_hatsune_stage'), icon: Sparkles },
         { to: '/sp-event', label: t('title_sp_event'), icon: Flame },
         { to: '/calendar', label: t('title_calendar'), icon: Calendar },

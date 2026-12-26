@@ -3,6 +3,7 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { UpdatePromptModal } from './components/UpdatePromptModal';
 import { AboutPage, LogPage } from './pages/AboutLogPage';
+import { AbyssRaidPage } from './pages/AbyssRaidPage';
 import { AnalyzePage } from './pages/AnalyzePage';
 import { CalendarPage } from './pages/CalendarPage';
 import { CharaDetailsPage } from './pages/CharaDetailsPage';
@@ -10,12 +11,14 @@ import { CharaListPage } from './pages/CharaListPage';
 import { CharaProfilePage } from './pages/CharaProfilePage';
 import { ClanBattleDetailsPage } from './pages/ClanBattleDetailsPage';
 import { ClanBattlePage } from './pages/ClanBattlePage';
+import { DeepQuestPage } from './pages/DeepQuestPage';
 import { DropPage } from './pages/DropPage';
 import { DropQuestPage } from './pages/DropQuestPage';
 import { DungeonPage } from './pages/DungeonPage';
 import { EnemyPage } from './pages/EnemyPage';
 import { EquipmentPage } from './pages/EquipmentPage';
 import { HatsunePage } from './pages/HatsunePage';
+import { LabyrinthPage } from './pages/LabyrinthPage';
 import { MinionPage } from './pages/MinionPage';
 import { RankComparisonPage } from './pages/RankComparisonPage';
 import { SecretDungeonPage } from './pages/SecretDungeonPage';
@@ -132,6 +135,9 @@ export function App() {
           <Route path="/clan-battle/:id" element={<ClanBattleDetailsPage />} />
           <Route path="/dungeon" element={<DungeonPage />} />
           <Route path="/secret-dungeon" element={<SecretDungeonPage />} />
+          <Route path="/deep-quest" element={<DeepQuestPage />} />
+          <Route path="/abyss-raid" element={<AbyssRaidPage />} />
+          <Route path="/labyrinth" element={<LabyrinthPage />} />
           <Route path="/hatsune" element={<HatsunePage />} />
           <Route path="/sp-event" element={<SpEventPage />} />
           <Route path="/enemy" element={<EnemyPage />} />

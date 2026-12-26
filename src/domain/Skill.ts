@@ -168,6 +168,12 @@ export interface RawSkillActionRow {
   target_count: number;
 }
 
+export interface RfSkillVariant {
+  minLv: number;
+  maxLv: number;
+  skill: Skill;
+}
+
 export interface Skill {
   skillId: number;
   skillClass: SkillClass;
@@ -181,6 +187,29 @@ export interface Skill {
   enemySkillLevel: number;
   actions: SkillActionNode[];
   summonMinionIds: number[];
+  rfVariants?: RfSkillVariant[];
+}
+
+export function resolveSkillForLevel(
+  skill: Skill,
+  level: number,
+): { activeSkill: Skill; rfMinLv: number | null } {
+  const variants = skill.rfVariants;
+  if (!variants || variants.length === 0) {
+    return { activeSkill: skill, rfMinLv: null };
+  }
+  let best: RfSkillVariant | null = null;
+  for (const v of variants) {
+    if (level >= v.minLv && (v.maxLv === -1 || level <= v.maxLv)) {
+      if (!best || v.minLv > best.minLv) {
+        best = v;
+      }
+    }
+  }
+  if (best) {
+    return { activeSkill: best.skill, rfMinLv: best.minLv };
+  }
+  return { activeSkill: skill, rfMinLv: null };
 }
 
 export function buildSkill(

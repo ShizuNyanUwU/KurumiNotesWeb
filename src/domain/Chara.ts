@@ -55,12 +55,15 @@ export interface Chara {
   charaId: number;
   prefabId: number;
   unitName: string;
+  unitNameJp: string;
   actualName: string;
   kana: string;
   searchAreaWidth: number;
   position: 1 | 2 | 3; // 1=Front (<300), 2=Mid (<600), 3=Back (>=600)
   atkType: 1 | 2; // 1=Phys, 2=Mag
   element: number; // 0=unknown, 1=Fire, 2=Water, 3=Wind, 4=Light, 5=Dark
+  role: number; // 0=none, 1=Attacker..8=Jammer
+  isLimited: boolean;
   moveSpeed: number;
   guildId: number;
   normalAtkCastTime: number;

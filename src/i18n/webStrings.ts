@@ -299,6 +299,34 @@ export interface WebStringTable {
   appIconPickerTitle: string;
   appIconNeedDbHint: string;
   appIconDefaultName: string;
+  rfBadgeActive: string;
+  rfBadgeHint: string;
+  elementalWeaknessLabel: string;
+  roleAll: string;
+  roleAttacker: string;
+  roleBreaker: string;
+  roleBuffer: string;
+  roleDebuffer: string;
+  roleBooster: string;
+  roleHealer: string;
+  roleTank: string;
+  roleJammer: string;
+  availabilityAll: string;
+  limitedBadge: string;
+  permanentBadge: string;
+  navDeepQuest: string;
+  navAbyssRaid: string;
+  navLabyrinth: string;
+  battleEffectsLabel: string;
+  knightRankLabel: string;
+  limitTimeLabel: string;
+  scoreRateLabel: string;
+  vanguardLabel: string;
+  labyrinthBoss: string;
+  labyrinthHell: string;
+  labyrinthExtreme: string;
+  labyrinthNormal: string;
+  waveRepeatsLabel: string;
 }
 
 export const WEB_STRINGS: Record<Locale, WebStringTable> = {
@@ -596,6 +624,34 @@ export const WEB_STRINGS: Record<Locale, WebStringTable> = {
     appIconPickerTitle: 'Choose App Icon',
     appIconNeedDbHint: 'Download the database first to choose a character icon.',
     appIconDefaultName: 'Kurumi (Stage)',
+    rfBadgeActive: 'RF Lv.{lv}+',
+    rfBadgeHint: 'RF @ Lv.{lv}',
+    elementalWeaknessLabel: 'Elemental Weakness',
+    roleAll: 'All Roles',
+    roleAttacker: 'Attacker',
+    roleBreaker: 'Breaker',
+    roleBuffer: 'Buffer',
+    roleDebuffer: 'Debuffer',
+    roleBooster: 'Booster',
+    roleHealer: 'Healer',
+    roleTank: 'Tank',
+    roleJammer: 'Jammer',
+    availabilityAll: 'All',
+    limitedBadge: 'Limited',
+    permanentBadge: 'Permanent',
+    navDeepQuest: 'Deep Quest',
+    navAbyssRaid: 'Abyss Raid',
+    navLabyrinth: 'Dawn Labyrinth',
+    battleEffectsLabel: 'Battle Effects',
+    knightRankLabel: 'Rec. Knight Rank',
+    limitTimeLabel: 'Time',
+    scoreRateLabel: 'Score',
+    vanguardLabel: 'Vanguard',
+    labyrinthBoss: 'Boss',
+    labyrinthHell: 'Hell',
+    labyrinthExtreme: 'Extreme',
+    labyrinthNormal: 'Normal',
+    waveRepeatsLabel: '{n}× stages',
   },
   ja: {
     dbSetupTitle: 'ゲームデータベースを読み込む',
@@ -891,6 +947,34 @@ export const WEB_STRINGS: Record<Locale, WebStringTable> = {
     appIconPickerTitle: 'アプリアイコンを選択',
     appIconNeedDbHint: 'キャラアイコンを選択するには先にデータベースを読み込んでください。',
     appIconDefaultName: 'クルミ（ステージ）',
+    rfBadgeActive: 'RF Lv.{lv}+',
+    rfBadgeHint: 'RF @ Lv.{lv}',
+    elementalWeaknessLabel: '属性弱点倍率',
+    roleAll: '全ロール',
+    roleAttacker: 'アタッカー',
+    roleBreaker: 'ブレイカー',
+    roleBuffer: 'バッファー',
+    roleDebuffer: 'デバッファー',
+    roleBooster: 'ブースター',
+    roleHealer: 'ヒーラー',
+    roleTank: 'タンク',
+    roleJammer: 'ジャマー',
+    availabilityAll: 'すべて',
+    limitedBadge: '限定',
+    permanentBadge: '恒常',
+    navDeepQuest: '深域クエスト',
+    navAbyssRaid: '深淵討伐戦',
+    navLabyrinth: '黎明界ラビリンス',
+    battleEffectsLabel: 'バトル効果',
+    knightRankLabel: '推奨騎士ランク',
+    limitTimeLabel: '制限時間',
+    scoreRateLabel: 'スコア倍率',
+    vanguardLabel: '前哨クエスト',
+    labyrinthBoss: 'ボス',
+    labyrinthHell: 'HELL',
+    labyrinthExtreme: 'EXTREME',
+    labyrinthNormal: 'NORMAL',
+    waveRepeatsLabel: '{n}ステージ',
   },
   zh: {
     dbSetupTitle: '加载游戏数据库',
@@ -1186,6 +1270,34 @@ export const WEB_STRINGS: Record<Locale, WebStringTable> = {
     appIconPickerTitle: '选择应用图标',
     appIconNeedDbHint: '请先下载数据库以选择角色图标。',
     appIconDefaultName: '胡桃（舞台）',
+    rfBadgeActive: 'RF Lv.{lv}+',
+    rfBadgeHint: 'RF @ Lv.{lv}',
+    elementalWeaknessLabel: '属性弱点倍率',
+    roleAll: '全部职能',
+    roleAttacker: '输出',
+    roleBreaker: '破甲',
+    roleBuffer: '增益',
+    roleDebuffer: '减益',
+    roleBooster: '充能',
+    roleHealer: '治疗',
+    roleTank: '坦克',
+    roleJammer: '干扰',
+    availabilityAll: '全部',
+    limitedBadge: '限定',
+    permanentBadge: '常驻',
+    navDeepQuest: '深域任务',
+    navAbyssRaid: '深渊讨伐战',
+    navLabyrinth: '黎明界迷宫',
+    battleEffectsLabel: '战斗效果',
+    knightRankLabel: '推荐骑士等级',
+    limitTimeLabel: '时限',
+    scoreRateLabel: '分数倍率',
+    vanguardLabel: '前哨任务',
+    labyrinthBoss: '首领',
+    labyrinthHell: 'HELL',
+    labyrinthExtreme: 'EXTREME',
+    labyrinthNormal: 'NORMAL',
+    waveRepeatsLabel: '{n}关卡',
   },
   ko: {
     dbSetupTitle: '게임 데이터베이스 불러오기',
@@ -1481,5 +1593,33 @@ export const WEB_STRINGS: Record<Locale, WebStringTable> = {
     appIconPickerTitle: '앱 아이콘 선택',
     appIconNeedDbHint: '캐릭터 아이콘을 선택하려면 먼저 데이터베이스를 다운로드하세요.',
     appIconDefaultName: '쿠루미 (스테이지)',
+    rfBadgeActive: 'RF Lv.{lv}+',
+    rfBadgeHint: 'RF @ Lv.{lv}',
+    elementalWeaknessLabel: '속성 약점 배율',
+    roleAll: '전체 역할',
+    roleAttacker: '어태커',
+    roleBreaker: '브레이커',
+    roleBuffer: '버퍼',
+    roleDebuffer: '디버퍼',
+    roleBooster: '부스터',
+    roleHealer: '힐러',
+    roleTank: '탱커',
+    roleJammer: '재머',
+    availabilityAll: '전체',
+    limitedBadge: '한정',
+    permanentBadge: '통상',
+    navDeepQuest: '심역 퀘스트',
+    navAbyssRaid: '심연 토벌전',
+    navLabyrinth: '여명계 라비린스',
+    battleEffectsLabel: '전투 효과',
+    knightRankLabel: '권장 기사 랭크',
+    limitTimeLabel: '제한 시간',
+    scoreRateLabel: '점수 배율',
+    vanguardLabel: '전초 퀘스트',
+    labyrinthBoss: '보스',
+    labyrinthHell: 'HELL',
+    labyrinthExtreme: 'EXTREME',
+    labyrinthNormal: 'NORMAL',
+    waveRepeatsLabel: '{n}스테이지',
   },
 };

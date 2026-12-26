@@ -1,0 +1,325 @@
+import { useEffect, useMemo, useState } from 'react';
+import { NavLink } from 'react-router-dom';
+import {
+  CalendarDays,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Layers,
+  Loader2,
+  Shield,
+  Zap,
+} from 'lucide-react';
+import { DbSetupView } from '../components/DbSetupView';
+import { ElementalWeaknessBadges } from '../components/ElementalWeaknessBadges';
+import { IconImg } from '../components/IconImg';
+import { formatDateShort } from '../domain/CalendarBuilder';
+import {
+  formatCompactHp,
+  formatLargeNumber,
+  getEffectiveDefSummary,
+  getEnemyIconUrl,
+} from '../domain/Enemy';
+import { translateBattleEffectDesc, translateBattleEffectName } from '../i18n/battleEffectTranslator';
+import { useI18n } from '../i18n';
+import { useDbStore } from '../store/dbStore';
+import { usePveStore } from '../store/pveStore';
+import { useSettingsStore } from '../store/settingsStore';
+
+type DiffFilter = 'all' | '1' | '2' | '3' | '4' | 'quest';
+
+export function AbyssRaidPage() {
+  const { w, locale } = useI18n();
+  const dbStatus = useDbStore((s) => s.status);
+  const imageCdnBase = useSettingsStore((s) => s.imageCdnBase);
+
+  const seasons = usePveStore((s) => s.abyssSeasons);
+  const detailsBySeason = usePveStore((s) => s.abyssDetailsBySeason);
+  const loadingKey = usePveStore((s) => s.loadingKey);
+  const error = usePveStore((s) => s.error);
+  const ensureSeasons = usePveStore((s) => s.ensureAbyssSeasons);
+  const ensureSeasonDetail = usePveStore((s) => s.ensureAbyssSeasonDetail);
+
+  const [selectedAbyssId, setSelectedAbyssId] = useState<number | null>(null);
+  const [diffFilter, setDiffFilter] = useState<DiffFilter>('all');
+  const [expandedEffects, setExpandedEffects] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (dbStatus !== 'ready') return;
+    void ensureSeasons().then((loaded) => {
+      if (loaded.length > 0) {
+        setSelectedAbyssId((prev) =>
+          prev !== null && loaded.some((s) => s.abyssId === prev) ? prev : loaded[0].abyssId,
+        );
+      }
+    });
+  }, [dbStatus, ensureSeasons]);
+
+  useEffect(() => {
+    if (dbStatus === 'ready' && selectedAbyssId !== null) {
+      void ensureSeasonDetail(selectedAbyssId);
+    }
+  }, [dbStatus, selectedAbyssId, ensureSeasonDetail]);
+
+  const elementLabel = (tid: number) => {
+    switch (tid) {
+      case 1: return w.talentFire;
+      case 2: return w.talentWater;
+      case 3: return w.talentWind;
+      case 4: return w.talentLight;
+      case 5: return w.talentDark;
+      default: return '';
+    }
+  };
+
+  const activeSeason = seasons?.find((s) => s.abyssId === selectedAbyssId) ?? seasons?.[0] ?? null;
+  const entries = activeSeason ? detailsBySeason[activeSeason.abyssId] : undefined;
+
+  const filtered = useMemo(() => {
+    if (!entries) return [];
+    if (diffFilter === 'all') return entries;
+    if (diffFilter === 'quest') return entries.filter((e) => e.kind === 'quest');
+    const lv = Number(diffFilter);
+    return entries.filter((e) => e.kind === 'boss' && e.difficulty === lv);
+  }, [entries, diffFilter]);
+
+  if (dbStatus !== 'ready') return <DbSetupView />;
+
+  const isLoadingSeasons = loadingKey === 'abyss-seasons' && !seasons;
+  const isLoadingDetail =
+    activeSeason !== null && !entries && loadingKey === `abyss-${activeSeason.abyssId}`;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+            <Zap className="h-6 w-6 text-amber-500" />
+            {w.navAbyssRaid}
+          </h1>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            {seasons ? `${seasons.length} seasons` : w.loadingPve}
+          </p>
+        </div>
+
+        {seasons && seasons.length > 0 && (
+          <select
+            aria-label="Abyss Raid Season"
+            value={activeSeason?.abyssId ?? ''}
+            onChange={(e) => setSelectedAbyssId(Number(e.target.value))}
+            className="max-w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold dark:border-slate-800 dark:bg-slate-900"
+          >
+            {seasons.map((s) => (
+              <option key={s.abyssId} value={s.abyssId}>
+                #{s.abyssId} · {s.title} {s.talentId > 0 ? `[${elementLabel(s.talentId)}]` : ''}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+
+      {activeSeason && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-bold text-slate-900 dark:text-white">{activeSeason.title}</span>
+            {activeSeason.talentId > 0 && (
+              <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
+                {elementLabel(activeSeason.talentId)}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 tabular-nums">
+            <CalendarDays className="h-3.5 w-3.5" />
+            <span>
+              {formatDateShort(activeSeason.startTime, activeSeason.startTimeStr)} —{' '}
+              {formatDateShort(activeSeason.endTime, activeSeason.endTimeStr)}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Difficulty Filter Tabs */}
+      <div className="flex flex-wrap gap-2">
+        {(
+          [
+            ['all', w.allFilter],
+            ['1', 'Lv.1'],
+            ['2', 'Lv.2'],
+            ['3', 'Lv.3'],
+            ['4', 'Lv.4'],
+            ['quest', w.vanguardLabel],
+          ] as [DiffFilter, string][]
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setDiffFilter(key)}
+            className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+              diffFilter === key
+                ? 'border-indigo-500 bg-indigo-600 text-white shadow-sm'
+                : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {error && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
+          {error}
+        </div>
+      )}
+
+      {isLoadingSeasons || isLoadingDetail ? (
+        <div className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500">
+          <Loader2 className="h-5 w-5 animate-spin text-indigo-500" />
+          <span>{w.loadingPve}</span>
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 py-14 text-center text-sm text-slate-500 dark:border-slate-700">
+          {w.noPveData}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          {filtered.map((entry) => {
+            const lead = entry.enemies[0];
+            if (!lead) return null;
+            const defSummary = getEffectiveDefSummary(lead);
+            const enemyIdsParam = entry.enemies.map((e) => e.enemyId).join(',');
+            const cardKey = `${entry.kind}-${entry.id}`;
+            const isExpanded = Boolean(expandedEffects[cardKey]);
+
+            return (
+              <div
+                key={cardKey}
+                className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs transition hover:border-indigo-400/70 dark:border-slate-800 dark:bg-slate-900"
+              >
+                <NavLink
+                  to={`/enemy?ids=${enemyIdsParam}&title=${encodeURIComponent(`${activeSeason?.title ?? w.navAbyssRaid} · ${entry.title}`)}`}
+                  className="group flex flex-col gap-3"
+                >
+                  <div className="flex items-start gap-3">
+                    <IconImg
+                      src={getEnemyIconUrl(lead.prefabId, imageCdnBase)}
+                      alt={lead.name}
+                      className="h-14 w-14 shrink-0 rounded-xl border border-slate-200 bg-slate-100 object-cover dark:border-slate-700 dark:bg-slate-800"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
+                            entry.kind === 'boss'
+                              ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300'
+                              : 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300'
+                          }`}
+                        >
+                          {entry.kind === 'boss' ? `Boss Lv.${entry.difficulty}` : `${w.vanguardLabel} ${entry.difficulty}`}
+                        </span>
+                        {entry.scoreRate > 0 && (
+                          <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 tabular-nums dark:bg-amber-500/20 dark:text-amber-300">
+                            {w.scoreRateLabel} ×{entry.scoreRate}
+                          </span>
+                        )}
+                        <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 tabular-nums dark:bg-slate-800 dark:text-slate-300">
+                          <Clock className="h-2.5 w-2.5" />
+                          {entry.limitTime}s
+                        </span>
+                        {defSummary.isMultiTarget && (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold text-violet-700 dark:bg-violet-500/20 dark:text-violet-300">
+                            <Layers className="h-2.5 w-2.5" />
+                            {lead.parts.length} {w.partsCount}
+                          </span>
+                        )}
+                      </div>
+                      <h2 className="mt-1 truncate text-sm font-bold text-slate-900 group-hover:text-indigo-600 dark:text-white dark:group-hover:text-indigo-400">
+                        {entry.title}
+                      </h2>
+                      <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                        Lv.{lead.level} · HP {formatLargeNumber(lead.property.hp)}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 text-xs">
+                    <div className="rounded-lg bg-emerald-50/80 px-2.5 py-1.5 dark:bg-emerald-500/10">
+                      <div className="text-[10px] text-emerald-700 dark:text-emerald-300">HP</div>
+                      <div className="font-bold text-emerald-900 tabular-nums dark:text-emerald-100">
+                        {formatCompactHp(lead.property.hp)}
+                      </div>
+                    </div>
+                    <div className="rounded-lg bg-slate-50 px-2.5 py-1.5 dark:bg-slate-800/70">
+                      <div className="flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400">
+                        <Shield className="h-2.5 w-2.5 text-sky-500" />
+                        DEF
+                      </div>
+                      <div className="truncate font-bold text-slate-900 tabular-nums dark:text-white" title={defSummary.pDefText}>
+                        {defSummary.pDefText}
+                      </div>
+                    </div>
+                    <div className="rounded-lg bg-slate-50 px-2.5 py-1.5 dark:bg-slate-800/70">
+                      <div className="flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400">
+                        <Shield className="h-2.5 w-2.5 text-violet-500" />
+                        MDEF
+                      </div>
+                      <div className="truncate font-bold text-slate-900 tabular-nums dark:text-white" title={defSummary.mDefText}>
+                        {defSummary.mDefText}
+                      </div>
+                    </div>
+                  </div>
+
+                  <ElementalWeaknessBadges weakness={lead.talentWeakness} compact />
+                </NavLink>
+
+                {entry.effects.length > 0 && (
+                  <div className="border-t border-slate-100 pt-2 dark:border-slate-800">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedEffects((prev) => ({ ...prev, [cardKey]: !prev[cardKey] }))
+                      }
+                      className="flex w-full items-center justify-between text-[11px] font-semibold text-slate-600 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 cursor-pointer"
+                    >
+                      <span>
+                        {w.battleEffectsLabel} ({entry.effects.length})
+                      </span>
+                      {isExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                    </button>
+                    {isExpanded ? (
+                      <ul className="mt-2 space-y-1.5">
+                        {entry.effects.map((ef) => (
+                          <li
+                            key={ef.id}
+                            className="rounded-lg bg-slate-50 px-2.5 py-1.5 text-[11px] dark:bg-slate-800/70"
+                          >
+                            <div className="font-semibold text-slate-800 dark:text-slate-200">
+                              {translateBattleEffectName(ef.name, locale)}
+                            </div>
+                            <div className="text-slate-600 dark:text-slate-400 whitespace-pre-line">
+                              {translateBattleEffectDesc(ef.description, locale)}
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <div className="mt-1.5 flex flex-wrap gap-1">
+                        {entry.effects.map((ef) => (
+                          <span
+                            key={ef.id}
+                            className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                          >
+                            {translateBattleEffectName(ef.name, locale)}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

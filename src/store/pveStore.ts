@@ -1,20 +1,31 @@
 import { create } from 'zustand';
 import {
   clearPveQueryCache,
+  loadAbyssSeasonDetail,
+  loadAbyssSeasons,
   loadCalendarEvents,
   loadClanBattlePeriods,
   loadClanBattlePhases,
+  loadDeepQuestAreas,
+  loadDeepQuestsByArea,
   loadDungeons,
   loadHatsuneEvents,
+  loadLabyrinthWavesByType,
   loadSecretDungeons,
   loadSpEvents,
 } from '../db/queries/pve';
 import type { CalendarEvent } from '../domain/CalendarBuilder';
 import type {
+  AbyssBattleEntry,
+  AbyssSeason,
   ClanBattlePeriod,
   ClanBattlePhase,
+  DeepQuestArea,
+  DeepQuestEntry,
   DungeonEntry,
   HatsuneEvent,
+  LabyrinthQuestType,
+  LabyrinthWaveEntry,
   SecretDungeonSchedule,
   SpEventEntry,
 } from '../domain/PveModes';
@@ -28,6 +39,11 @@ interface PveState {
   hatsuneEvents: HatsuneEvent[] | null;
   spEvents: SpEventEntry[] | null;
   calendarEvents: CalendarEvent[] | null;
+  deepQuestAreas: DeepQuestArea[] | null;
+  deepQuestsByArea: Record<number, DeepQuestEntry[]>;
+  abyssSeasons: AbyssSeason[] | null;
+  abyssDetailsBySeason: Record<number, AbyssBattleEntry[]>;
+  labyrinthByType: Partial<Record<LabyrinthQuestType, LabyrinthWaveEntry[]>>;
 
   loadingKey: string | null;
   error: string | null;
@@ -39,6 +55,11 @@ interface PveState {
   ensureHatsuneEvents: () => Promise<void>;
   ensureSpEvents: () => Promise<void>;
   ensureCalendarEvents: () => Promise<void>;
+  ensureDeepQuestAreas: () => Promise<DeepQuestArea[]>;
+  ensureDeepQuestsByArea: (areaId: number) => Promise<DeepQuestEntry[]>;
+  ensureAbyssSeasons: () => Promise<AbyssSeason[]>;
+  ensureAbyssSeasonDetail: (abyssId: number) => Promise<AbyssBattleEntry[]>;
+  ensureLabyrinthByType: (questType: LabyrinthQuestType) => Promise<LabyrinthWaveEntry[]>;
   reset: () => void;
 }
 
@@ -51,6 +72,11 @@ export const usePveStore = create<PveState>((set, get) => ({
   hatsuneEvents: null,
   spEvents: null,
   calendarEvents: null,
+  deepQuestAreas: null,
+  deepQuestsByArea: {},
+  abyssSeasons: null,
+  abyssDetailsBySeason: {},
+  labyrinthByType: {},
   loadingKey: null,
   error: null,
 
@@ -148,6 +174,85 @@ export const usePveStore = create<PveState>((set, get) => ({
     }
   },
 
+  ensureDeepQuestAreas: async () => {
+    const cached = get().deepQuestAreas;
+    if (cached) return cached;
+    set({ loadingKey: 'deep-areas', error: null });
+    try {
+      const areas = await loadDeepQuestAreas();
+      set({ deepQuestAreas: areas, loadingKey: null });
+      return areas;
+    } catch (e) {
+      set({ error: e instanceof Error ? e.message : String(e), loadingKey: null });
+      return [];
+    }
+  },
+
+  ensureDeepQuestsByArea: async (areaId) => {
+    const cached = get().deepQuestsByArea[areaId];
+    if (cached) return cached;
+    set({ loadingKey: `deep-${areaId}`, error: null });
+    try {
+      const quests = await loadDeepQuestsByArea(areaId);
+      set((s) => ({
+        deepQuestsByArea: { ...s.deepQuestsByArea, [areaId]: quests },
+        loadingKey: null,
+      }));
+      return quests;
+    } catch (e) {
+      set({ error: e instanceof Error ? e.message : String(e), loadingKey: null });
+      return [];
+    }
+  },
+
+  ensureAbyssSeasons: async () => {
+    const cached = get().abyssSeasons;
+    if (cached) return cached;
+    set({ loadingKey: 'abyss-seasons', error: null });
+    try {
+      const seasons = await loadAbyssSeasons();
+      set({ abyssSeasons: seasons, loadingKey: null });
+      return seasons;
+    } catch (e) {
+      set({ error: e instanceof Error ? e.message : String(e), loadingKey: null });
+      return [];
+    }
+  },
+
+  ensureAbyssSeasonDetail: async (abyssId) => {
+    const cached = get().abyssDetailsBySeason[abyssId];
+    if (cached) return cached;
+    set({ loadingKey: `abyss-${abyssId}`, error: null });
+    try {
+      const entries = await loadAbyssSeasonDetail(abyssId);
+      set((s) => ({
+        abyssDetailsBySeason: { ...s.abyssDetailsBySeason, [abyssId]: entries },
+        loadingKey: null,
+      }));
+      return entries;
+    } catch (e) {
+      set({ error: e instanceof Error ? e.message : String(e), loadingKey: null });
+      return [];
+    }
+  },
+
+  ensureLabyrinthByType: async (questType) => {
+    const cached = get().labyrinthByType[questType];
+    if (cached) return cached;
+    set({ loadingKey: `lab-${questType}`, error: null });
+    try {
+      const waves = await loadLabyrinthWavesByType(questType);
+      set((s) => ({
+        labyrinthByType: { ...s.labyrinthByType, [questType]: waves },
+        loadingKey: null,
+      }));
+      return waves;
+    } catch (e) {
+      set({ error: e instanceof Error ? e.message : String(e), loadingKey: null });
+      return [];
+    }
+  },
+
   reset: () => {
     clearPveQueryCache();
     set({
@@ -159,6 +264,11 @@ export const usePveStore = create<PveState>((set, get) => ({
       hatsuneEvents: null,
       spEvents: null,
       calendarEvents: null,
+      deepQuestAreas: null,
+      deepQuestsByArea: {},
+      abyssSeasons: null,
+      abyssDetailsBySeason: {},
+      labyrinthByType: {},
       loadingKey: null,
       error: null,
     });

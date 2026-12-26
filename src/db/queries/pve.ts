@@ -14,13 +14,20 @@ import {
 } from '../../domain/Enemy';
 import { Property } from '../../domain/Property';
 import type {
+  AbyssBattleEntry,
+  AbyssSeason,
+  BattleEffectEntry,
   ClanBattleBossEntry,
   ClanBattlePeriod,
   ClanBattlePhase,
   ClanBattlePreviewBoss,
+  DeepQuestArea,
+  DeepQuestEntry,
   DungeonEntry,
   HatsuneBattleWaveRef,
   HatsuneEvent,
+  LabyrinthQuestType,
+  LabyrinthWaveEntry,
   SecretDungeonFloor,
   SecretDungeonSchedule,
   SpEventEntry,
@@ -224,23 +231,23 @@ async function fetchEnemyParamRows(
 ): Promise<Map<number, Record<string, unknown>>> {
   const map = new Map<number, Record<string, unknown>>();
   const uniqueIds = [...new Set(enemyIds.filter((id) => id > 0))];
-  if (uniqueIds.length === 0 || !tables.has('enemy_parameter')) return map;
+  if (uniqueIds.length === 0) return map;
 
-  for (const chunk of chunkArray(uniqueIds, 400)) {
-    const rows = await dbClient.query(
-      `SELECT * FROM enemy_parameter WHERE enemy_id IN (${chunk.join(',')})`,
-    );
-    for (const r of rows) {
-      map.set(asNum(r.enemy_id), r);
-    }
-  }
+  const paramTables = [
+    'enemy_parameter',
+    'sre_enemy_parameter',
+    'talent_quest_enemy_parameter',
+    'abyss_enemy_parameter',
+    'labyrinth_enemy_parameter',
+  ];
 
-  // SRE enemies live in sre_enemy_parameter (if present)
-  if (tables.has('sre_enemy_parameter')) {
+  for (const tbl of paramTables) {
+    if (!tables.has(tbl)) continue;
     const missing = uniqueIds.filter((id) => !map.has(id));
+    if (missing.length === 0) break;
     for (const chunk of chunkArray(missing, 400)) {
       const rows = await dbClient.query(
-        `SELECT * FROM sre_enemy_parameter WHERE enemy_id IN (${chunk.join(',')})`,
+        `SELECT * FROM ${tbl} WHERE enemy_id IN (${chunk.join(',')})`,
       );
       for (const r of rows) {
         map.set(asNum(r.enemy_id), r);
@@ -249,6 +256,40 @@ async function fetchEnemyParamRows(
   }
 
   return map;
+}
+
+async function loadTalentWeaknessMap(
+  tables: Set<string>,
+  enemyIds: number[],
+): Promise<Map<number, [number, number, number, number, number]>> {
+  const out = new Map<number, [number, number, number, number, number]>();
+  const uniqueIds = [...new Set(enemyIds.filter((id) => id > 0))];
+  if (
+    uniqueIds.length === 0 ||
+    !tables.has('enemy_talent_weakness') ||
+    !tables.has('talent_weakness')
+  ) {
+    return out;
+  }
+
+  for (const chunk of chunkArray(uniqueIds, 400)) {
+    const rows = await dbClient.query(
+      `SELECT etw.enemy_id, tw.talent_1, tw.talent_2, tw.talent_3, tw.talent_4, tw.talent_5
+       FROM enemy_talent_weakness etw
+       JOIN talent_weakness tw ON etw.resist_id = tw.resist_id
+       WHERE etw.enemy_id IN (${chunk.join(',')})`,
+    );
+    for (const r of rows) {
+      out.set(asNum(r.enemy_id), [
+        asNum(r.talent_1, 100),
+        asNum(r.talent_2, 100),
+        asNum(r.talent_3, 100),
+        asNum(r.talent_4, 100),
+        asNum(r.talent_5, 100),
+      ]);
+    }
+  }
+  return out;
 }
 
 /**
@@ -384,8 +425,9 @@ export async function loadEnemiesByIds(enemyIds: number[]): Promise<Map<number, 
     }
   }
 
-  // 6. Fetch ailment resistances
+  // 6. Fetch ailment resistances & elemental weaknesses
   const resistMap = await loadResistMap(tables, [...resistIdSet]);
+  const weaknessMap = await loadTalentWeaknessMap(tables, [...paramMap.keys()]);
 
   // 7. Build Enemy objects (with memoization so parent links to built parts)
   const built = new Map<number, Enemy>();
@@ -479,6 +521,7 @@ export async function loadEnemiesByIds(enemyIds: number[]): Promise<Map<number, 
       attackPatterns,
       skills,
       resistList: resistStatusId > 0 ? (resistMap.get(resistStatusId) ?? []) : [],
+      talentWeakness: weaknessMap.get(enemyId) ?? null,
       summonEnemyIds: [...summonEnemyIdSet],
     };
 
@@ -1256,4 +1299,331 @@ export async function loadCalendarEvents(): Promise<CalendarEvent[]> {
   }
 
   return events;
+}
+
+async function fetchWaveGroupFromTable(
+  tables: Set<string>,
+  tableName: string,
+  waveGroupIds: number[],
+): Promise<Map<number, number[]>> {
+  const map = new Map<number, number[]>();
+  const uniqueIds = [...new Set(waveGroupIds.filter((id) => id > 0))];
+  if (uniqueIds.length === 0 || !tables.has(tableName)) return map;
+
+  for (const chunk of chunkArray(uniqueIds, 400)) {
+    const rows = await dbClient.query(
+      `SELECT wave_group_id, enemy_id_1, enemy_id_2, enemy_id_3, enemy_id_4, enemy_id_5 FROM ${tableName} WHERE wave_group_id IN (${chunk.join(',')})`,
+    );
+    for (const r of rows) {
+      const wid = asNum(r.wave_group_id);
+      const ids: number[] = [];
+      for (let i = 1; i <= 5; i++) {
+        const eid = asNum(r[`enemy_id_${i}`]);
+        if (eid > 0) ids.push(eid);
+      }
+      map.set(wid, ids);
+    }
+  }
+  return map;
+}
+
+async function fetchBattleEffects(
+  tables: Set<string>,
+  tableName: string,
+  questIds: number[],
+): Promise<Map<number, BattleEffectEntry[]>> {
+  const map = new Map<number, BattleEffectEntry[]>();
+  const uniqueIds = [...new Set(questIds.filter((id) => id > 0))];
+  if (uniqueIds.length === 0 || !tables.has(tableName)) return map;
+
+  for (const chunk of chunkArray(uniqueIds, 400)) {
+    const rows = await dbClient.query(
+      `SELECT quest_id, id, effect_name, description, icon_name FROM ${tableName} WHERE quest_id IN (${chunk.join(',')}) ORDER BY quest_id ASC, id ASC`,
+    );
+    for (const r of rows) {
+      const qid = asNum(r.quest_id);
+      const list = map.get(qid) ?? [];
+      list.push({
+        id: asNum(r.id),
+        name: asStr(r.effect_name),
+        description: asStr(r.description).replace(/\\n/g, '\n'),
+        iconName: asStr(r.icon_name),
+      });
+      map.set(qid, list);
+    }
+  }
+  return map;
+}
+
+export async function loadDeepQuestAreas(): Promise<DeepQuestArea[]> {
+  const tables = await getTables();
+  if (!tables.has('talent_quest_area_data')) return [];
+
+  const countMap = new Map<number, number>();
+  if (tables.has('talent_quest_data')) {
+    const cRows = await dbClient.query(
+      'SELECT area_id, COUNT(*) AS cnt FROM talent_quest_data GROUP BY area_id',
+    );
+    for (const r of cRows) {
+      countMap.set(asNum(r.area_id), asNum(r.cnt));
+    }
+  }
+
+  const rows = await dbClient.query(
+    'SELECT area_id, talent_id, area_display_name, area_name FROM talent_quest_area_data ORDER BY talent_id ASC, area_id ASC',
+  );
+  return rows.map((r) => {
+    const areaId = asNum(r.area_id);
+    return {
+      areaId,
+      talentId: asNum(r.talent_id),
+      areaName: asStr(r.area_display_name) || asStr(r.area_name) || `Area #${areaId}`,
+      questCount: countMap.get(areaId) ?? 0,
+    };
+  });
+}
+
+export async function loadDeepQuestsByArea(areaId: number): Promise<DeepQuestEntry[]> {
+  const tables = await getTables();
+  if (!tables.has('talent_quest_data')) return [];
+
+  const qRows = await dbClient.query(
+    `SELECT quest_id, area_id, quest_name, recommended_knight_rank, limit_time, wave_group_id_1, wave_group_id_2, wave_group_id_3
+     FROM talent_quest_data
+     WHERE area_id = ${Math.trunc(areaId)}
+     ORDER BY quest_id ASC`,
+  );
+  if (qRows.length === 0) return [];
+
+  const allWaveIds: number[] = [];
+  const questIds: number[] = [];
+  for (const r of qRows) {
+    questIds.push(asNum(r.quest_id));
+    for (let i = 1; i <= 3; i++) {
+      const wid = asNum(r[`wave_group_id_${i}`]);
+      if (wid > 0) allWaveIds.push(wid);
+    }
+  }
+
+  const [waveMap, effectMap] = await Promise.all([
+    fetchWaveGroupFromTable(tables, 'talent_quest_wave_group_data', allWaveIds),
+    fetchBattleEffects(tables, 'talent_quest_battle_effect', questIds),
+  ]);
+
+  const allEnemyIds = new Set<number>();
+  for (const ids of waveMap.values()) {
+    for (const eid of ids) allEnemyIds.add(eid);
+  }
+  const enemyMap = await loadEnemiesByIds([...allEnemyIds]);
+
+  const entries: DeepQuestEntry[] = [];
+  for (const r of qRows) {
+    const questId = asNum(r.quest_id);
+    const waveGroupIds: number[] = [];
+    const enemyIds: number[] = [];
+    const seen = new Set<number>();
+    for (let i = 1; i <= 3; i++) {
+      const wid = asNum(r[`wave_group_id_${i}`]);
+      if (wid <= 0) continue;
+      waveGroupIds.push(wid);
+      for (const eid of waveMap.get(wid) ?? []) {
+        if (!seen.has(eid)) {
+          seen.add(eid);
+          enemyIds.push(eid);
+        }
+      }
+    }
+    const enemies = enemyIds
+      .map((eid) => enemyMap.get(eid))
+      .filter((e): e is Enemy => Boolean(e));
+    entries.push({
+      questId,
+      areaId: asNum(r.area_id),
+      questName: asStr(r.quest_name) || `Quest #${questId}`,
+      recommendedKnightRank: asNum(r.recommended_knight_rank),
+      limitTime: asNum(r.limit_time, 90),
+      waveGroupIds,
+      enemyIds,
+      enemies,
+      effects: effectMap.get(questId) ?? [],
+    });
+  }
+  return entries;
+}
+
+export async function loadAbyssSeasons(): Promise<AbyssSeason[]> {
+  const tables = await getTables();
+  if (!tables.has('abyss_schedule')) return [];
+
+  const rows = await dbClient.query(
+    'SELECT abyss_id, title, talent_id, start_time, end_time FROM abyss_schedule ORDER BY abyss_id DESC',
+  );
+  return rows.map((r) => {
+    const startTimeStr = asStr(r.start_time);
+    const endTimeStr = asStr(r.end_time);
+    return {
+      abyssId: asNum(r.abyss_id),
+      title: asStr(r.title) || `Abyss #${asNum(r.abyss_id)}`,
+      talentId: asNum(r.talent_id),
+      startTimeStr,
+      endTimeStr,
+      startTime: parsePcrDateTime(startTimeStr),
+      endTime: parsePcrDateTime(endTimeStr),
+    };
+  });
+}
+
+export async function loadAbyssSeasonDetail(abyssId: number): Promise<AbyssBattleEntry[]> {
+  const tables = await getTables();
+  const id = Math.trunc(abyssId);
+  const bossRows = tables.has('abyss_boss_data')
+    ? await dbClient.query(
+        `SELECT abyss_id, boss_id, difficulty, wave_group_id, limit_time, score_rate
+         FROM abyss_boss_data
+         WHERE abyss_id = ${id}
+         ORDER BY difficulty ASC, boss_id ASC`,
+      )
+    : [];
+  const questRows = tables.has('abyss_quest_data')
+    ? await dbClient.query(
+        `SELECT abyss_id, quest_id, quest_name, difficulty, wave_group_id, limit_time
+         FROM abyss_quest_data
+         WHERE abyss_id = ${id}
+         ORDER BY difficulty ASC, quest_id ASC`,
+      )
+    : [];
+
+  const allWaveIds: number[] = [];
+  const effectIds: number[] = [];
+  for (const r of bossRows) {
+    const wid = asNum(r.wave_group_id);
+    if (wid > 0) allWaveIds.push(wid);
+    effectIds.push(asNum(r.boss_id));
+  }
+  for (const r of questRows) {
+    const wid = asNum(r.wave_group_id);
+    if (wid > 0) allWaveIds.push(wid);
+    effectIds.push(asNum(r.quest_id));
+  }
+
+  const [waveMap, effectMap] = await Promise.all([
+    fetchWaveGroupFromTable(tables, 'abyss_wave_group_data', allWaveIds),
+    fetchBattleEffects(tables, 'abyss_battle_effect', effectIds),
+  ]);
+
+  const allEnemyIds = new Set<number>();
+  for (const ids of waveMap.values()) {
+    for (const eid of ids) allEnemyIds.add(eid);
+  }
+  const enemyMap = await loadEnemiesByIds([...allEnemyIds]);
+
+  const entries: AbyssBattleEntry[] = [];
+  for (const r of bossRows) {
+    const bossId = asNum(r.boss_id);
+    const waveGroupId = asNum(r.wave_group_id);
+    const enemies = (waveMap.get(waveGroupId) ?? [])
+      .map((eid) => enemyMap.get(eid))
+      .filter((e): e is Enemy => Boolean(e));
+    if (enemies.length === 0) continue;
+    entries.push({
+      id: bossId,
+      abyssId: id,
+      kind: 'boss',
+      title: enemies[0].name,
+      difficulty: asNum(r.difficulty),
+      scoreRate: asNum(r.score_rate, 1),
+      limitTime: asNum(r.limit_time, 90),
+      waveGroupId,
+      enemies,
+      effects: effectMap.get(bossId) ?? [],
+    });
+  }
+  for (const r of questRows) {
+    const questId = asNum(r.quest_id);
+    const waveGroupId = asNum(r.wave_group_id);
+    const enemies = (waveMap.get(waveGroupId) ?? [])
+      .map((eid) => enemyMap.get(eid))
+      .filter((e): e is Enemy => Boolean(e));
+    if (enemies.length === 0) continue;
+    entries.push({
+      id: questId,
+      abyssId: id,
+      kind: 'quest',
+      title: asStr(r.quest_name) || enemies[0].name,
+      difficulty: asNum(r.difficulty),
+      scoreRate: 0,
+      limitTime: asNum(r.limit_time, 90),
+      waveGroupId,
+      enemies,
+      effects: effectMap.get(questId) ?? [],
+    });
+  }
+  return entries;
+}
+
+export async function loadLabyrinthWavesByType(
+  questType: LabyrinthQuestType,
+): Promise<LabyrinthWaveEntry[]> {
+  const tables = await getTables();
+  if (!tables.has('labyrinth_quest_data') || !tables.has('labyrinth_wave_group_data')) return [];
+
+  const hasDisplay = tables.has('labyrinth_quest_data_display');
+  const hasExDisplay = tables.has('labyrinth_ex_quest_data_display');
+
+  const joinParts = [
+    'FROM labyrinth_quest_data q',
+    hasDisplay ? 'LEFT JOIN labyrinth_quest_data_display d ON q.quest_id = d.quest_id' : '',
+    hasExDisplay ? 'LEFT JOIN labyrinth_ex_quest_data_display ex ON q.quest_id = ex.quest_id' : '',
+  ].filter(Boolean);
+
+  const nameExpr =
+    hasDisplay && hasExDisplay
+      ? "COALESCE(MAX(ex.quest_name), MAX(d.quest_name), '')"
+      : hasExDisplay
+        ? "COALESCE(MAX(ex.quest_name), '')"
+        : hasDisplay
+          ? "COALESCE(MAX(d.quest_name), '')"
+          : "''";
+
+  const rows = await dbClient.query(
+    `SELECT
+       q.wave_group_id,
+       MIN(q.quest_id) AS sample_quest_id,
+       COUNT(*) AS quest_count,
+       MAX(q.limit_time) AS limit_time,
+       ${nameExpr} AS quest_name
+     ${joinParts.join(' ')}
+     WHERE q.quest_type = ${Math.trunc(questType)}
+     GROUP BY q.wave_group_id
+     ORDER BY sample_quest_id DESC`,
+  );
+  if (rows.length === 0) return [];
+
+  const waveIds = rows.map((r) => asNum(r.wave_group_id)).filter((id) => id > 0);
+  const waveMap = await fetchWaveGroupFromTable(tables, 'labyrinth_wave_group_data', waveIds);
+
+  const allEnemyIds = new Set<number>();
+  for (const ids of waveMap.values()) {
+    for (const eid of ids) allEnemyIds.add(eid);
+  }
+  const enemyMap = await loadEnemiesByIds([...allEnemyIds]);
+
+  const out: LabyrinthWaveEntry[] = [];
+  for (const r of rows) {
+    const waveGroupId = asNum(r.wave_group_id);
+    const enemies = (waveMap.get(waveGroupId) ?? [])
+      .map((eid) => enemyMap.get(eid))
+      .filter((e): e is Enemy => Boolean(e));
+    if (enemies.length === 0) continue;
+    out.push({
+      questType,
+      waveGroupId,
+      sampleQuestId: asNum(r.sample_quest_id),
+      questCount: asNum(r.quest_count, 1),
+      questName: asStr(r.quest_name) || enemies[0].name,
+      limitTime: asNum(r.limit_time, 90),
+      enemies,
+    });
+  }
+  return out;
 }
