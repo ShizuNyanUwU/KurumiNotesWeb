@@ -234,6 +234,23 @@ export interface WebStringTable {
   ifTargetIsPhysTrue: string;
   ifTargetIsPhysFalse: string;
   ifFieldNotActive: string;
+  auraPhysDmgDealt: string;
+  auraMagDmgDealt: string;
+  auraBuffEnhance: string;
+  auraDebuffEnhance: string;
+  ifAuraRaised: string;
+  ifAuraLowered: string;
+  ifAuraUnknownRaised: string;
+  ifAuraUnknownLowered: string;
+  ifSlowed: string;
+  ailmentCrystallize: string;
+  ifAilmentState: string;
+  ifElementTrue: string;
+  ifElementFalse: string;
+  ifTargetIsPhysCountTrue: string;
+  ifTargetIsPhysCountFalse: string;
+  ifTargetIsMagCountTrue: string;
+  ifTargetIsMagCountFalse: string;
   noDamageEvadeBoth: string;
   triggerOnTargetAction: string;
   triggerOnEnemyEvent: string;
@@ -563,6 +580,23 @@ export const WEB_STRINGS: Record<Locale, WebStringTable> = {
     ifTargetIsPhysTrue: 'If %2$s is a Physical attacker, performs [Action %1$d]. ',
     ifTargetIsPhysFalse: 'If %2$s is not a Physical attacker, performs [Action %1$d].',
     ifFieldNotActive: 'If a specific field is not active, performs [Action %1$d].',
+    auraPhysDmgDealt: 'Physical Damage Dealt',
+    auraMagDmgDealt: 'Magic Damage Dealt',
+    auraBuffEnhance: 'Buff Enhancement',
+    auraDebuffEnhance: 'Debuff Enhancement',
+    ifAuraRaised: 'having its %1$s raised',
+    ifAuraLowered: 'having its %1$s lowered',
+    ifAuraUnknownRaised: 'having stat #%1$d raised',
+    ifAuraUnknownLowered: 'having stat #%1$d lowered',
+    ifSlowed: 'slowed',
+    ailmentCrystallize: 'Crystallize',
+    ifAilmentState: 'afflicted with %1$s',
+    ifElementTrue: 'If %2$s is %3$s element, performs [Action %1$d]. ',
+    ifElementFalse: 'If %2$s is not %3$s element, performs [Action %1$d].',
+    ifTargetIsPhysCountTrue: 'If there are at least [%3$d] Physical attacker(s) among %2$s, performs [Action %1$d]. ',
+    ifTargetIsPhysCountFalse: 'If there are fewer than [%3$d] Physical attacker(s) among %2$s, performs [Action %1$d].',
+    ifTargetIsMagCountTrue: 'If there are at least [%3$d] Magical attacker(s) among %2$s, performs [Action %1$d]. ',
+    ifTargetIsMagCountFalse: 'If there are fewer than [%3$d] Magical attacker(s) among %2$s, performs [Action %1$d].',
     noDamageEvadeBoth: 'Makes %1$s evade Physical and Magic attacks for [%2$s]s.',
     triggerOnTargetAction: 'Trigger: %1$d%% chance of activating on target action.',
     triggerOnEnemyEvent: 'Trigger: %1$d%% chance of activating when an enemy is defeated or acts.',
@@ -890,6 +924,23 @@ export const WEB_STRINGS: Record<Locale, WebStringTable> = {
     ifTargetIsPhysTrue: '%2$sが物理攻撃を行うキャラの場合、[アクション%1$d] を使う。',
     ifTargetIsPhysFalse: '%2$sが物理攻撃を行うキャラでない場合、[アクション%1$d] を使う。',
     ifFieldNotActive: '特定のフィールドが展開中でない場合、[アクション%1$d] を使う。',
+    auraPhysDmgDealt: '与える物理ダメージ',
+    auraMagDmgDealt: '与える魔法ダメージ',
+    auraBuffEnhance: 'バフ強化',
+    auraDebuffEnhance: 'デバフ強化',
+    ifAuraRaised: '%1$sアップ状態中',
+    ifAuraLowered: '%1$sダウン状態中',
+    ifAuraUnknownRaised: 'ステータス#%1$dアップ状態中',
+    ifAuraUnknownLowered: 'ステータス#%1$dダウン状態中',
+    ifSlowed: 'スロウ状態',
+    ailmentCrystallize: '結晶化',
+    ifAilmentState: '%1$s状態',
+    ifElementTrue: '%2$sが%3$s属性の場合、[アクション%1$d] を使う。',
+    ifElementFalse: '%2$sが%3$s属性でない場合、[アクション%1$d] を使う。',
+    ifTargetIsPhysCountTrue: '%2$sのうち物理攻撃を行うキャラが [%3$d] 体以上の場合、[アクション%1$d] を使う。',
+    ifTargetIsPhysCountFalse: '%2$sのうち物理攻撃を行うキャラが [%3$d] 体未満の場合、[アクション%1$d] を使う。',
+    ifTargetIsMagCountTrue: '%2$sのうち魔法攻撃を行うキャラが [%3$d] 体以上の場合、[アクション%1$d] を使う。',
+    ifTargetIsMagCountFalse: '%2$sのうち魔法攻撃を行うキャラが [%3$d] 体未満の場合、[アクション%1$d] を使う。',
     noDamageEvadeBoth: '%1$sを [%2$s] 秒間、物理・魔法回避状態にする。',
     triggerOnTargetAction: 'トリガー: 対象の行動時 %1$d%% の確率で発動。',
     triggerOnEnemyEvent: 'トリガー: 敵の撃破または行動時 %1$d%% の確率で発動。',
@@ -1217,6 +1268,23 @@ export const WEB_STRINGS: Record<Locale, WebStringTable> = {
     ifTargetIsPhysTrue: '%2$s为物理攻击角色时，使用 [动作%1$d]。',
     ifTargetIsPhysFalse: '%2$s不为物理攻击角色时，使用 [动作%1$d]。',
     ifFieldNotActive: '特定领域未展开时，使用 [动作%1$d]。',
+    auraPhysDmgDealt: '造成的物理伤害',
+    auraMagDmgDealt: '造成的魔法伤害',
+    auraBuffEnhance: '增益强化',
+    auraDebuffEnhance: '减益强化',
+    ifAuraRaised: '%1$s提升状态中',
+    ifAuraLowered: '%1$s降低状态中',
+    ifAuraUnknownRaised: '属性#%1$d提升状态中',
+    ifAuraUnknownLowered: '属性#%1$d降低状态中',
+    ifSlowed: '减速状态',
+    ailmentCrystallize: '结晶化',
+    ifAilmentState: '%1$s状态',
+    ifElementTrue: '%2$s为%3$s属性时，使用 [动作%1$d]。',
+    ifElementFalse: '%2$s不为%3$s属性时，使用 [动作%1$d]。',
+    ifTargetIsPhysCountTrue: '%2$s中物理攻击角色达到 [%3$d] 名及以上时，使用 [动作%1$d]。',
+    ifTargetIsPhysCountFalse: '%2$s中物理攻击角色不足 [%3$d] 名时，使用 [动作%1$d]。',
+    ifTargetIsMagCountTrue: '%2$s中魔法攻击角色达到 [%3$d] 名及以上时，使用 [动作%1$d]。',
+    ifTargetIsMagCountFalse: '%2$s中魔法攻击角色不足 [%3$d] 名时，使用 [动作%1$d]。',
     noDamageEvadeBoth: '使%1$s进入物理与魔法回避状态，持续 [%2$s] 秒。',
     triggerOnTargetAction: '触发：目标行动时有 %1$d%% 几率发动。',
     triggerOnEnemyEvent: '触发：敌人被击倒或行动时有 %1$d%% 几率发动。',
@@ -1544,6 +1612,23 @@ export const WEB_STRINGS: Record<Locale, WebStringTable> = {
     ifTargetIsPhysTrue: '%2$s이(가) 물리 공격 캐릭터이면 [액션 %1$d]을(를) 사용합니다. ',
     ifTargetIsPhysFalse: '%2$s이(가) 물리 공격 캐릭터가 아니면 [액션 %1$d]을(를) 사용합니다.',
     ifFieldNotActive: '특정 필드가 활성 상태가 아니면 [액션 %1$d]을(를) 사용합니다.',
+    auraPhysDmgDealt: '가하는 물리 대미지',
+    auraMagDmgDealt: '가하는 마법 대미지',
+    auraBuffEnhance: '버프 강화',
+    auraDebuffEnhance: '디버프 강화',
+    ifAuraRaised: '%1$s 증가 상태',
+    ifAuraLowered: '%1$s 감소 상태',
+    ifAuraUnknownRaised: '스탯 #%1$d 증가 상태',
+    ifAuraUnknownLowered: '스탯 #%1$d 감소 상태',
+    ifSlowed: '슬로우 상태',
+    ailmentCrystallize: '결정화',
+    ifAilmentState: '%1$s 상태',
+    ifElementTrue: '%2$s이(가) %3$s 속성이면 [액션 %1$d]을(를) 사용합니다. ',
+    ifElementFalse: '%2$s이(가) %3$s 속성이 아니면 [액션 %1$d]을(를) 사용합니다.',
+    ifTargetIsPhysCountTrue: '%2$s 중 물리 공격 캐릭터가 [%3$d]명 이상이면 [액션 %1$d]을(를) 사용합니다. ',
+    ifTargetIsPhysCountFalse: '%2$s 중 물리 공격 캐릭터가 [%3$d]명 미만이면 [액션 %1$d]을(를) 사용합니다.',
+    ifTargetIsMagCountTrue: '%2$s 중 마법 공격 캐릭터가 [%3$d]명 이상이면 [액션 %1$d]을(를) 사용합니다. ',
+    ifTargetIsMagCountFalse: '%2$s 중 마법 공격 캐릭터가 [%3$d]명 미만이면 [액션 %1$d]을(를) 사용합니다.',
     noDamageEvadeBoth: '%1$s을(를) [%2$s]초 동안 물리/마법 회피 상태로 만듭니다.',
     triggerOnTargetAction: '트리거: 대상 행동 시 %1$d%% 확률로 발동.',
     triggerOnEnemyEvent: '트리거: 적 처치 또는 행동 시 %1$d%% 확률로 발동.',

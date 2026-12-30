@@ -1,4 +1,4 @@
-import { getString } from '../../i18n';
+import { getString, getWebString } from '../../i18n';
 
 export enum DotDetail {
   unknown = -1,
@@ -29,6 +29,8 @@ export enum ActionDetail {
   faint = 10,
   timeStop = 11,
   unknown = 12,
+  crystallize = 13,
+  stunSeparate = 14,
 }
 
 export enum AilmentType {
@@ -107,6 +109,10 @@ export function actionDetailDescription(detail: number): string {
       return getString('Faint');
     case ActionDetail.timeStop:
       return getString('time_stop');
+    case ActionDetail.crystallize:
+      return getWebString('ailmentCrystallize');
+    case ActionDetail.stunSeparate:
+      return getString('Stun');
     default:
       return getString('Unknown');
   }

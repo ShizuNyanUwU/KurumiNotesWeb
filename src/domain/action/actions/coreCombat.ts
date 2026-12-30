@@ -250,6 +250,14 @@ export function auraTypeDescription(auraType: number): string {
       return getString('received_physical_damage');
     case 17:
       return getString('received_magical_damage');
+    case 18:
+      return getWebString('auraPhysDmgDealt');
+    case 19:
+      return getWebString('auraMagDmgDealt');
+    case 20:
+      return getWebString('auraBuffEnhance');
+    case 21:
+      return getWebString('auraDebuffEnhance');
     case 100:
       return getString('max_HP');
     default:

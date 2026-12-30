@@ -14,6 +14,8 @@ import {
   roundIfNeed,
 } from '../ActionParameter';
 import { TargetType } from '../TargetParameter';
+import { actionDetailDescription } from '../Ailment';
+import { auraTypeDescription } from './coreCombat';
 
 const roundDown = (v: number) => applyRounding(v, 'DOWN');
 
@@ -32,12 +34,48 @@ export function environmentTypeDescription(value: number): string {
   }
 }
 
-export function ifTypeDescription(code: number): string | null {
+export function auraConditionDescription(v3: number): string {
+  if (v3 === 0) return getString('magic_defence_decreased');
+  const auraType =
+    v3 === 1 ? 100 : v3 >= 1000 ? Math.trunc((v3 % 1000) / 10) : Math.trunc(v3 / 10);
+  let isReduce = v3 % 10 === 1;
+  if (auraType >= 14 && auraType <= 17) {
+    isReduce = !isReduce;
+  }
+  const stat = auraTypeDescription(auraType);
+  if (stat) {
+    return isReduce ? getWebString('ifAuraLowered', stat) : getWebString('ifAuraRaised', stat);
+  }
+  return isReduce
+    ? getWebString('ifAuraUnknownLowered', v3)
+    : getWebString('ifAuraUnknownRaised', v3);
+}
+
+export function elementConditionDescription(d1: number): string | null {
+  switch (d1) {
+    case 4001:
+      return getWebString('talentFire');
+    case 4002:
+      return getWebString('talentWater');
+    case 4003:
+      return getWebString('talentWind');
+    case 4004:
+      return getWebString('talentLight');
+    case 4005:
+      return getWebString('talentDark');
+    default:
+      return null;
+  }
+}
+
+export function ifTypeDescription(code: number, v3 = 0): string | null {
   switch (code) {
     case 100:
       return getString('controlled');
     case 101:
       return getString('hastened');
+    case 102:
+      return getWebString('ifSlowed');
     case 200:
       return getString('blinded');
     case 300:
@@ -67,7 +105,7 @@ export function ifTypeDescription(code: number): string | null {
     case 1601:
       return getString('is_invisible');
     case 1700:
-      return getString('magic_defence_decreased');
+      return auraConditionDescription(v3);
     default:
       return null;
   }
@@ -405,110 +443,145 @@ export class IfForChildrenAction extends ActionParameter {
     const d1 = this.actionDetail1;
     const d2 = this.actionDetail2;
     const d3 = this.actionDetail3;
-    const ifDesc = ifTypeDescription(d1);
+    const v3 = Math.trunc(this.actionValue3.value);
+    const ifDesc = ifTypeDescription(d1, v3);
+    const elemDesc = elementConditionDescription(d1);
     const targetAny = this.targetParameter.buildTargetClause(true);
     const target = this.targetParameter.buildTargetClause();
 
     if (d2 !== 0) {
+      const n2 = this.getActionNum(d2);
       if (ifDesc !== null) {
-        this.trueClause = getString('use_d1_to_s2_if_s3', this.getActionNum(d2), targetAny, ifDesc);
-      } else if ((d1 >= 600 && d1 < 700) || d1 === 710) {
-        this.trueClause = getString(
-          'use_d1_to_s2_in_state_of_ID_d3',
-          this.getActionNum(d2),
-          targetAny,
-          d1 - 600,
-        );
+        this.trueClause = getString('use_d1_to_s2_if_s3', n2, targetAny, ifDesc);
+      } else if (d1 === 599) {
+        this.trueClause = getString('use_d1_if_s2_has_any_dot_debuff', n2, target);
+      } else if (d1 >= 600 && d1 < 700) {
+        this.trueClause =
+          v3 > 0
+            ? getString(
+                'use_d1_if_s2_is_in_state_of_ID_d3_with_stacks_greater_than_or_equal_to_d4',
+                n2,
+                targetAny,
+                d1 - 600,
+                v3,
+              )
+            : getString('use_d1_to_s2_in_state_of_ID_d3', n2, targetAny, d1 - 600);
       } else if (d1 === 700) {
-        this.trueClause = getString('use_d1_to_s2_if_it_is_alone', this.getActionNum(d2), targetAny);
-      } else if (d1 >= 901 && d1 < 1000) {
+        this.trueClause = getString('use_d1_to_s2_if_it_is_alone', n2, targetAny);
+      } else if (d1 >= 701 && d1 < 710) {
         this.trueClause = getString(
-          'use_d1_if_s2_HP_is_below_d3',
-          this.getActionNum(d2),
-          targetAny,
-          d1 - 900,
+          'use_d1_if_the_count_of_s2_except_stealth_units_is_d3',
+          n2,
+          target,
+          d1 - 700,
         );
+      } else if (d1 === 900) {
+        this.trueClause =
+          v3 === 0
+            ? getWebString('ifHpFullTrue', n2, targetAny)
+            : getWebString('ifHpAtLeastTrue', n2, targetAny, v3);
+      } else if (d1 >= 901 && d1 < 1000) {
+        this.trueClause = getString('use_d1_if_s2_HP_is_below_d3', n2, targetAny, d1 - 900);
       } else if (d1 === 1300) {
+        this.trueClause = getString('use_d1_to_s2_if_target_is_magical_type', n2, targetAny);
+      } else if (d1 >= 1500 && d1 < 1600) {
         this.trueClause = getString(
-          'use_d1_to_s2_if_target_is_magical_type',
-          this.getActionNum(d2),
+          'use_d1_to_s2_if_s3',
+          n2,
           targetAny,
+          getWebString('ifAilmentState', actionDetailDescription(d1 - 1500)),
         );
       } else if (d1 === 1800) {
-        this.trueClause = getString(
-          'Performs_d1_to_s2_if_it_is_a_multi_target_unit',
-          this.getActionNum(d2),
-          target,
-        );
+        this.trueClause = getString('Performs_d1_to_s2_if_it_is_a_multi_target_unit', n2, target);
       } else if (d1 === 1900) {
         this.trueClause = getString(
           'Performs_d1_on_s2_if_the_target_possesses_a_barrier',
-          this.getActionNum(d2),
+          n2,
           targetAny,
         );
+      } else if (elemDesc !== null) {
+        this.trueClause = getWebString('ifElementTrue', n2, targetAny, elemDesc);
       } else if (d1 >= 6000 && d1 < 7000) {
-        this.trueClause = getString(
-          'use_d1_to_s2_in_state_of_ID_d3',
-          this.getActionNum(d2),
-          targetAny,
-          d1 - 6000,
-        );
+        this.trueClause =
+          v3 > 0
+            ? getString(
+                'use_d1_if_s2_is_in_state_of_ID_d3_with_stacks_greater_than_or_equal_to_d4',
+                n2,
+                targetAny,
+                d1 - 6000,
+                v3,
+              )
+            : getString('use_d1_to_s2_in_state_of_ID_d3', n2, targetAny, d1 - 6000);
       }
     }
 
     if (d3 !== 0) {
+      const n3 = this.getActionNum(d3);
       if (ifDesc !== null) {
+        this.falseClause = getString('use_d1_to_s2_if_not_s3', n3, targetAny, ifDesc);
+      } else if (d1 === 599) {
+        this.falseClause = getString('use_d1_if_s2_has_no_dot_debuff', n3, target);
+      } else if (d1 >= 600 && d1 < 700) {
+        this.falseClause =
+          v3 > 0
+            ? getString(
+                'use_d1_if_s2_is_not_in_state_of_ID_d3_with_stacks_greater_than_or_equal_to_d4',
+                n3,
+                targetAny,
+                d1 - 600,
+                v3,
+              )
+            : getString('use_d1_to_s2_if_not_in_state_of_ID_d3', n3, targetAny, d1 - 600);
+      } else if (d1 === 700) {
+        this.falseClause = getString('use_d1_to_s2_if_it_is_not_alone', n3, targetAny);
+      } else if (d1 >= 701 && d1 < 710) {
+        this.falseClause = getString(
+          'use_d1_if_the_count_of_s2_except_stealth_units_is_not_d3',
+          n3,
+          target,
+          d1 - 700,
+        );
+      } else if (d1 === 900) {
+        this.falseClause =
+          v3 === 0
+            ? getWebString('ifHpFullFalse', n3, targetAny)
+            : getWebString('ifHpAtLeastFalse', n3, targetAny, v3);
+      } else if (d1 >= 901 && d1 < 1000) {
+        this.falseClause = getString('use_d1_if_s2_HP_is_not_below_d3', n3, targetAny, d1 - 900);
+      } else if (d1 === 1300) {
+        this.falseClause = getString('use_d1_to_s2_if_target_is_not_magical_type', n3, targetAny);
+      } else if (d1 >= 1500 && d1 < 1600) {
         this.falseClause = getString(
           'use_d1_to_s2_if_not_s3',
-          this.getActionNum(d3),
+          n3,
           targetAny,
-          ifDesc,
-        );
-      } else if ((d1 >= 600 && d1 < 700) || d1 === 710) {
-        this.falseClause = getString(
-          'use_d1_to_s2_if_not_in_state_of_ID_d3',
-          this.getActionNum(d3),
-          targetAny,
-          d1 - 600,
-        );
-      } else if (d1 === 700) {
-        this.falseClause = getString(
-          'use_d1_to_s2_if_it_is_not_alone',
-          this.getActionNum(d3),
-          targetAny,
-        );
-      } else if (d1 >= 901 && d1 < 1000) {
-        this.falseClause = getString(
-          'use_d1_if_s2_HP_is_not_below_d3',
-          this.getActionNum(d3),
-          targetAny,
-          d1 - 900,
-        );
-      } else if (d1 === 1300) {
-        this.falseClause = getString(
-          'use_d1_to_s2_if_target_is_not_magical_type',
-          this.getActionNum(d3),
-          targetAny,
+          getWebString('ifAilmentState', actionDetailDescription(d1 - 1500)),
         );
       } else if (d1 === 1800) {
         this.falseClause = getString(
           'Performs_d1_to_s2_if_it_is_not_a_multi_target_unit',
-          this.getActionNum(d3),
+          n3,
           target,
         );
       } else if (d1 === 1900) {
         this.falseClause = getString(
           'Performs_d1_on_s2_if_the_target_does_not_possess_a_barrier',
-          this.getActionNum(d3),
+          n3,
           targetAny,
         );
+      } else if (elemDesc !== null) {
+        this.falseClause = getWebString('ifElementFalse', n3, targetAny, elemDesc);
       } else if (d1 >= 6000 && d1 < 7000) {
-        this.falseClause = getString(
-          'use_d1_to_s2_if_not_in_state_of_ID_d3',
-          this.getActionNum(d3),
-          targetAny,
-          d1 - 6000,
-        );
+        this.falseClause =
+          v3 > 0
+            ? getString(
+                'use_d1_if_s2_is_not_in_state_of_ID_d3_with_stacks_greater_than_or_equal_to_d4',
+                n3,
+                targetAny,
+                d1 - 6000,
+                v3,
+              )
+            : getString('use_d1_to_s2_if_not_in_state_of_ID_d3', n3, targetAny, d1 - 6000);
       }
     }
   }
@@ -555,29 +628,33 @@ export class IfForAllAction extends ActionParameter {
     const d1 = this.actionDetail1;
     const d2 = this.actionDetail2;
     const d3 = this.actionDetail3;
-    const ifDesc = ifTypeDescription(d1);
+    const v3 = Math.trunc(this.actionValue3.value);
+    const ifDesc = ifTypeDescription(d1, v3);
+    const elemDesc = elementConditionDescription(d1);
     const targetAny = this.targetParameter.buildTargetClause(true);
     const target = this.targetParameter.buildTargetClause();
-    const v3 = Math.trunc(this.actionValue3.value);
 
     if (d2 !== 0) {
       const n2 = this.getActionNum(d2);
-      if (d1 === 710 || d1 === 100 || d1 === 101 || d1 === 1700 || d1 === 1601) {
-        if (ifDesc) this.trueClause = getString('use_d1_to_s2_if_s3', n2, targetAny, ifDesc);
-      } else if (d1 >= 0 && d1 < 100) {
+      if (d1 >= 0 && d1 < 100) {
         this.trueClause = getString('d1_chance_use_d2', d1, n2);
       } else if (d1 >= 500 && d1 <= 512 && ifDesc) {
         this.trueClause = getString('use_d1_if_s2_has_s3', n2, target, ifDesc);
+      } else if (ifDesc !== null) {
+        this.trueClause = getString('use_d1_to_s2_if_s3', n2, targetAny, ifDesc);
       } else if (d1 === 599) {
         this.trueClause = getString('use_d1_if_s2_has_any_dot_debuff', n2, target);
       } else if (d1 >= 600 && d1 < 700) {
-        this.trueClause = getString(
-          'use_d1_if_s2_is_in_state_of_ID_d3_with_stacks_greater_than_or_equal_to_d4',
-          n2,
-          targetAny,
-          d1 - 600,
-          v3,
-        );
+        this.trueClause =
+          v3 === 0
+            ? getString('use_d1_to_s2_in_state_of_ID_d3', n2, targetAny, d1 - 600)
+            : getString(
+                'use_d1_if_s2_is_in_state_of_ID_d3_with_stacks_greater_than_or_equal_to_d4',
+                n2,
+                targetAny,
+                d1 - 600,
+                v3,
+              );
       } else if (d1 === 700) {
         this.trueClause = getString('use_d1_if_s2_is_alone', n2, targetAny);
       } else if (d1 >= 701 && d1 < 710) {
@@ -621,16 +698,31 @@ export class IfForAllAction extends ActionParameter {
           n2,
           Math.trunc((d1 % 100) / 10),
         );
+      } else if (d1 >= 1500 && d1 < 1600) {
+        this.trueClause = getString(
+          'use_d1_to_s2_if_s3',
+          n2,
+          targetAny,
+          getWebString('ifAilmentState', actionDetailDescription(d1 - 1500)),
+        );
       } else if (d1 === 1800) {
         this.trueClause = getString('Performs_d1_if_s2_is_a_multi_target_unit', n2, target);
       } else if (d1 === 1900) {
         this.trueClause = getString('Performs_d1_on_s2_if_the_target_possesses_a_barrier', n2, targetAny);
       } else if (d1 === 2000) {
-        this.trueClause = getWebString('ifTargetIsPhysTrue', n2, targetAny);
+        this.trueClause =
+          v3 > 1
+            ? getWebString('ifTargetIsPhysCountTrue', n2, target, v3)
+            : getWebString('ifTargetIsPhysTrue', n2, targetAny);
       } else if (d1 === 2001) {
-        this.trueClause = getString('use_d1_to_s2_if_target_is_magical_type', n2, targetAny);
+        this.trueClause =
+          v3 > 1
+            ? getWebString('ifTargetIsMagCountTrue', n2, target, v3)
+            : getString('use_d1_to_s2_if_target_is_magical_type', n2, targetAny);
       } else if (d1 === 2100) {
         this.trueClause = getString('Condition_if_the_specific_field_exists_then_use_d', n2);
+      } else if (elemDesc !== null) {
+        this.trueClause = getWebString('ifElementTrue', n2, targetAny, elemDesc);
       } else if (d1 >= 6000 && d1 < 7000 && v3 === 0) {
         this.trueClause = getString('use_d1_to_s2_in_state_of_ID_d3', n2, targetAny, d1 - 6000);
       } else if (d1 >= 6000 && d1 < 7000) {
@@ -654,22 +746,25 @@ export class IfForAllAction extends ActionParameter {
 
     if (d3 !== 0) {
       const n3 = this.getActionNum(d3);
-      if (d1 === 710 || d1 === 100 || d1 === 101 || d1 === 1700 || d1 === 1601) {
-        if (ifDesc) this.falseClause = getString('use_d1_to_s2_if_not_s3', n3, targetAny, ifDesc);
-      } else if (d1 >= 0 && d1 < 100) {
+      if (d1 >= 0 && d1 < 100) {
         this.falseClause = getString('d1_chance_use_d2', 100 - d1, n3);
       } else if (d1 >= 500 && d1 <= 512 && ifDesc) {
         this.falseClause = getString('use_d1_if_s2_does_not_have_s3', n3, target, ifDesc);
+      } else if (ifDesc !== null) {
+        this.falseClause = getString('use_d1_to_s2_if_not_s3', n3, targetAny, ifDesc);
       } else if (d1 === 599) {
         this.falseClause = getString('use_d1_if_s2_has_no_dot_debuff', n3, target);
       } else if (d1 >= 600 && d1 < 700) {
-        this.falseClause = getString(
-          'use_d1_if_s2_is_not_in_state_of_ID_d3_with_stacks_greater_than_or_equal_to_d4',
-          n3,
-          targetAny,
-          d1 - 600,
-          v3,
-        );
+        this.falseClause =
+          v3 === 0
+            ? getString('use_d1_to_s2_if_not_in_state_of_ID_d3', n3, targetAny, d1 - 600)
+            : getString(
+                'use_d1_if_s2_is_not_in_state_of_ID_d3_with_stacks_greater_than_or_equal_to_d4',
+                n3,
+                targetAny,
+                d1 - 600,
+                v3,
+              );
       } else if (d1 === 700) {
         this.falseClause = getString('use_d1_if_s2_is_not_alone', n3, targetAny);
       } else if (d1 >= 701 && d1 < 710) {
@@ -713,6 +808,13 @@ export class IfForAllAction extends ActionParameter {
           n3,
           Math.trunc((d1 % 100) / 10),
         );
+      } else if (d1 >= 1500 && d1 < 1600) {
+        this.falseClause = getString(
+          'use_d1_to_s2_if_not_s3',
+          n3,
+          targetAny,
+          getWebString('ifAilmentState', actionDetailDescription(d1 - 1500)),
+        );
       } else if (d1 === 1800) {
         this.falseClause = getString('Performs_d1_if_s2_is_not_a_multi_target_unit', n3, target);
       } else if (d1 === 1900) {
@@ -722,11 +824,19 @@ export class IfForAllAction extends ActionParameter {
           targetAny,
         );
       } else if (d1 === 2000) {
-        this.falseClause = getWebString('ifTargetIsPhysFalse', n3, targetAny);
+        this.falseClause =
+          v3 > 1
+            ? getWebString('ifTargetIsPhysCountFalse', n3, target, v3)
+            : getWebString('ifTargetIsPhysFalse', n3, targetAny);
       } else if (d1 === 2001) {
-        this.falseClause = getString('use_d1_to_s2_if_target_is_not_magical_type', n3, targetAny);
+        this.falseClause =
+          v3 > 1
+            ? getWebString('ifTargetIsMagCountFalse', n3, target, v3)
+            : getString('use_d1_to_s2_if_target_is_not_magical_type', n3, targetAny);
       } else if (d1 === 2100) {
         this.falseClause = getWebString('ifFieldNotActive', n3);
+      } else if (elemDesc !== null) {
+        this.falseClause = getWebString('ifElementFalse', n3, targetAny, elemDesc);
       } else if (d1 >= 6000 && d1 < 7000 && v3 === 0) {
         this.falseClause = getString(
           'use_d1_to_s2_if_not_in_state_of_ID_d3',
