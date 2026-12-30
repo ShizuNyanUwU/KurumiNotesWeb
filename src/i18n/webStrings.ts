@@ -251,6 +251,18 @@ export interface WebStringTable {
   ifTargetIsPhysCountFalse: string;
   ifTargetIsMagCountTrue: string;
   ifTargetIsMagCountFalse: string;
+  passiveSealUb: string;
+  passiveSealTarget: string;
+  dispelStatBuff: string;
+  dispelStatDebuff: string;
+  dispelSpecified: string;
+  ailmentStrongStun: string;
+  dotBlackFlame: string;
+  dotBoundaryThunder: string;
+  dotAbsoluteAcedia: string;
+  dotSacredLight: string;
+  dotFrostbite: string;
+  dotFrostErosion: string;
   noDamageEvadeBoth: string;
   triggerOnTargetAction: string;
   triggerOnEnemyEvent: string;
@@ -597,6 +609,18 @@ export const WEB_STRINGS: Record<Locale, WebStringTable> = {
     ifTargetIsPhysCountFalse: 'If there are fewer than [%3$d] Physical attacker(s) among %2$s, performs [Action %1$d].',
     ifTargetIsMagCountTrue: 'If there are at least [%3$d] Magical attacker(s) among %2$s, performs [Action %1$d]. ',
     ifTargetIsMagCountFalse: 'If there are fewer than [%3$d] Magical attacker(s) among %2$s, performs [Action %1$d].',
+    passiveSealUb: 'Union Burst',
+    passiveSealTarget: 'the target',
+    dispelStatBuff: '%1$s buffs',
+    dispelStatDebuff: '%1$s debuffs',
+    dispelSpecified: 'specified status effects',
+    ailmentStrongStun: 'Strong Stun',
+    dotBlackFlame: 'Black Flame',
+    dotBoundaryThunder: 'Boundary Thunder',
+    dotAbsoluteAcedia: 'Absolute Acedia',
+    dotSacredLight: 'Sacred Purifying Light',
+    dotFrostbite: 'Frostbite',
+    dotFrostErosion: 'Frost Erosion',
     noDamageEvadeBoth: 'Makes %1$s evade Physical and Magic attacks for [%2$s]s.',
     triggerOnTargetAction: 'Trigger: %1$d%% chance of activating on target action.',
     triggerOnEnemyEvent: 'Trigger: %1$d%% chance of activating when an enemy is defeated or acts.',
@@ -941,6 +965,18 @@ export const WEB_STRINGS: Record<Locale, WebStringTable> = {
     ifTargetIsPhysCountFalse: '%2$sのうち物理攻撃を行うキャラが [%3$d] 体未満の場合、[アクション%1$d] を使う。',
     ifTargetIsMagCountTrue: '%2$sのうち魔法攻撃を行うキャラが [%3$d] 体以上の場合、[アクション%1$d] を使う。',
     ifTargetIsMagCountFalse: '%2$sのうち魔法攻撃を行うキャラが [%3$d] 体未満の場合、[アクション%1$d] を使う。',
+    passiveSealUb: 'UB発動',
+    passiveSealTarget: '対象',
+    dispelStatBuff: '%1$sアップ効果',
+    dispelStatDebuff: '%1$sダウン効果',
+    dispelSpecified: '指定ステータス効果',
+    ailmentStrongStun: '強力スタン',
+    dotBlackFlame: '黒炎',
+    dotBoundaryThunder: '界雷',
+    dotAbsoluteAcedia: '絶怠霊度',
+    dotSacredLight: '聖浄の光',
+    dotFrostbite: '凍傷',
+    dotFrostErosion: '凍蝕',
     noDamageEvadeBoth: '%1$sを [%2$s] 秒間、物理・魔法回避状態にする。',
     triggerOnTargetAction: 'トリガー: 対象の行動時 %1$d%% の確率で発動。',
     triggerOnEnemyEvent: 'トリガー: 敵の撃破または行動時 %1$d%% の確率で発動。',
@@ -1285,6 +1321,18 @@ export const WEB_STRINGS: Record<Locale, WebStringTable> = {
     ifTargetIsPhysCountFalse: '%2$s中物理攻击角色不足 [%3$d] 名时，使用 [动作%1$d]。',
     ifTargetIsMagCountTrue: '%2$s中魔法攻击角色达到 [%3$d] 名及以上时，使用 [动作%1$d]。',
     ifTargetIsMagCountFalse: '%2$s中魔法攻击角色不足 [%3$d] 名时，使用 [动作%1$d]。',
+    passiveSealUb: 'UB发动',
+    passiveSealTarget: '目标',
+    dispelStatBuff: '%1$s提升效果',
+    dispelStatDebuff: '%1$s降低效果',
+    dispelSpecified: '指定状态效果',
+    ailmentStrongStun: '强力眩晕',
+    dotBlackFlame: '黑炎',
+    dotBoundaryThunder: '界雷',
+    dotAbsoluteAcedia: '绝怠灵度',
+    dotSacredLight: '圣净之光',
+    dotFrostbite: '冻伤',
+    dotFrostErosion: '冻蚀',
     noDamageEvadeBoth: '使%1$s进入物理与魔法回避状态，持续 [%2$s] 秒。',
     triggerOnTargetAction: '触发：目标行动时有 %1$d%% 几率发动。',
     triggerOnEnemyEvent: '触发：敌人被击倒或行动时有 %1$d%% 几率发动。',
@@ -1629,6 +1677,18 @@ export const WEB_STRINGS: Record<Locale, WebStringTable> = {
     ifTargetIsPhysCountFalse: '%2$s 중 물리 공격 캐릭터가 [%3$d]명 미만이면 [액션 %1$d]을(를) 사용합니다.',
     ifTargetIsMagCountTrue: '%2$s 중 마법 공격 캐릭터가 [%3$d]명 이상이면 [액션 %1$d]을(를) 사용합니다. ',
     ifTargetIsMagCountFalse: '%2$s 중 마법 공격 캐릭터가 [%3$d]명 미만이면 [액션 %1$d]을(를) 사용합니다.',
+    passiveSealUb: 'UB 발동',
+    passiveSealTarget: '대상',
+    dispelStatBuff: '%1$s 증가 효과',
+    dispelStatDebuff: '%1$s 감소 효과',
+    dispelSpecified: '지정 상태 효과',
+    ailmentStrongStun: '강력 스턴',
+    dotBlackFlame: '흑염',
+    dotBoundaryThunder: '계뢰',
+    dotAbsoluteAcedia: '절태령도',
+    dotSacredLight: '성정의 빛',
+    dotFrostbite: '동상',
+    dotFrostErosion: '동식',
     noDamageEvadeBoth: '%1$s을(를) [%2$s]초 동안 물리/마법 회피 상태로 만듭니다.',
     triggerOnTargetAction: '트리거: 대상 행동 시 %1$d%% 확률로 발동.',
     triggerOnEnemyEvent: '트리거: 적 처치 또는 행동 시 %1$d%% 확률로 발동.',

@@ -683,8 +683,17 @@ export class PassiveSealAction extends ActionParameter {
         ? getString('buffs')
         : this.actionDetail1 === 2
           ? getString('damage')
+          : this.actionDetail1 === 3
+            ? getString('debuffs')
+            : this.actionDetail1 === 4
+              ? getWebString('passiveSealUb')
+              : getString('Unknown');
+    const sealTarget =
+      this.actionDetail3 === 0
+        ? getString('self')
+        : this.actionDetail3 === 1
+          ? getWebString('passiveSealTarget')
           : getString('Unknown');
-    const sealTarget = this.actionDetail3 === 0 ? getString('self') : getString('Unknown');
     return getString(
       'Passive_Whenever_s1_get_s2_seals_s3_with_d4_marks_id_d5_for_s6_sec_caps_at_d7_This_passive_skill_will_listen_for_s8_sec',
       this.targetParameter.buildTargetClause(),

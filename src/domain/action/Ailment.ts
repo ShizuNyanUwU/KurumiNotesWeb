@@ -9,6 +9,14 @@ export enum DotDetail {
   violentPoison = 4,
   hex = 5,
   compensation = 6,
+  poisonSeparate = 7,
+  curseSeparate = 8,
+  blackFlame = 9,
+  boundaryThunder = 10,
+  absoluteAcedia = 11,
+  sacredLight = 12,
+  frostbite = 801,
+  frostErosion = 802,
 }
 
 export enum CharmDetail {
@@ -28,7 +36,8 @@ export enum ActionDetail {
   detain = 9,
   faint = 10,
   timeStop = 11,
-  unknown = 12,
+  unknown = -1,
+  strongStun = 12,
   crystallize = 13,
   stunSeparate = 14,
 }
@@ -69,6 +78,22 @@ export function dotDetailDescription(detail: number): string {
       return getString('Violent_Poison');
     case DotDetail.hex:
       return getString('Hex');
+    case DotDetail.poisonSeparate:
+      return getString('Poison');
+    case DotDetail.curseSeparate:
+      return getString('Curse');
+    case DotDetail.blackFlame:
+      return getWebString('dotBlackFlame');
+    case DotDetail.boundaryThunder:
+      return getWebString('dotBoundaryThunder');
+    case DotDetail.absoluteAcedia:
+      return getWebString('dotAbsoluteAcedia');
+    case DotDetail.sacredLight:
+      return getWebString('dotSacredLight');
+    case DotDetail.frostbite:
+      return getWebString('dotFrostbite');
+    case DotDetail.frostErosion:
+      return getWebString('dotFrostErosion');
     default:
       return getString('Unknown');
   }
@@ -109,6 +134,8 @@ export function actionDetailDescription(detail: number): string {
       return getString('Faint');
     case ActionDetail.timeStop:
       return getString('time_stop');
+    case ActionDetail.strongStun:
+      return getWebString('ailmentStrongStun');
     case ActionDetail.crystallize:
       return getWebString('ailmentCrystallize');
     case ActionDetail.stunSeparate:

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Property } from '../Property';
+import { PropertyKey } from '../PropertyKey';
 import { createActionParameter } from '../action/factory';
+import { PassiveAction } from '../action/actions/coreCombat';
 import { useSettingsStore } from '../../store/settingsStore';
 
 function initCond(
@@ -132,5 +134,82 @@ describe('Conditional actions (IfForChildren 23 & IfForAll 28)', () => {
       expect(initCond(23, d1, 10010102, 0)).toContain(`${label} element`);
       expect(initCond(28, d1, 10010102, 10010103)).toContain(`${label} element`);
     }
+  });
+});
+
+function initActionFull(
+  actionType: number,
+  d1 = 0,
+  d2 = 0,
+  d3 = 0,
+  v1 = 0,
+  v2 = 0,
+  v3 = 0,
+  v4 = 0,
+  v5 = 0,
+  v6 = 0,
+  v7 = 0,
+  ta = 1,
+  area = 1,
+  tr = 2160,
+  tt = 3,
+) {
+  const param = createActionParameter(actionType);
+  param.init(false, 10010101, 0, 1, actionType, d1, d2, d3, v1, v2, v3, v4, v5, v6, v7, ta, area, tr, tt, 0, 1, null, null);
+  return param;
+}
+
+describe('Modern JP playable Unknown fixes (t=8, 9, 49, 77, 79, 90)', () => {
+  it('resolves PassiveAction d1=6/7 for both text and propertyItem', () => {
+    useSettingsStore.getState().setLanguage('en');
+    const prop = new Property();
+
+    const pCrit = initActionFull(90, 6, 0, 0, 1, 20, 1, 1) as PassiveAction;
+    expect(pCrit.localizedDetail(300, prop)).toContain('Physical Critical');
+    expect(pCrit.propertyItem(300).getItem(PropertyKey.physicalCritical)).toBe(320);
+
+    const mCrit = initActionFull(90, 7, 0, 0, 1, 320, 1, 1) as PassiveAction;
+    expect(mCrit.localizedDetail(300, prop)).toContain('Magic Critical');
+    expect(mCrit.propertyItem(300).getItem(PropertyKey.magicCritical)).toBe(620);
+  });
+
+  it('resolves PassiveSealAction d1=3/4 and d3=1', () => {
+    useSettingsStore.getState().setLanguage('en');
+    const prop = new Property();
+
+    const debuffTarget = initActionFull(77, 3, 1, 1, 50, 173, 180, 0, 180, 0);
+    const t1 = debuffTarget.localizedDetail(300, prop);
+    expect(t1).not.toContain('Unknown');
+    expect(t1).toContain('the target');
+
+    const ubSelf = initActionFull(77, 4, 1, 0, 5, 247, 10, 0, 180, 0);
+    const t2 = ubSelf.localizedDetail(300, prop);
+    expect(t2).toContain('Union Burst');
+    expect(t2).not.toContain('Unknown');
+  });
+
+  it('resolves DispelAction d1=20 with AuraAction stat decoding', () => {
+    useSettingsStore.getState().setLanguage('en');
+    const prop = new Property();
+
+    expect(initActionFull(49, 20, 0, 0, 100, 0, 0, 10).localizedDetail(300, prop)).toContain('Physical Attack buffs');
+    expect(initActionFull(49, 20, 0, 0, 100, 0, 1, 11).localizedDetail(300, prop)).toContain('Physical Attack debuffs');
+    expect(initActionFull(49, 20, 0, 0, 100, 0, 1, 41).localizedDetail(300, prop)).toContain('Magic Defense debuffs');
+    expect(initActionFull(49, 20, 0, 0, 100, 0, 0, 0).localizedDetail(300, prop)).toContain('specified status effects');
+  });
+
+  it('resolves modern DoT details (t=9, 79) and Strong Stun (t=8 d1=12)', () => {
+    useSettingsStore.getState().setLanguage('en');
+    const prop = new Property();
+
+    expect(initActionFull(9, 7, 0, 0, 10, 0, 10).localizedDetail(300, prop)).toContain('Poison');
+    expect(initActionFull(9, 8, 0, 0, 10, 0, 10).localizedDetail(300, prop)).toContain('Curse');
+    expect(initActionFull(9, 9, 0, 0, 10, 0, 10).localizedDetail(300, prop)).toContain('Black Flame');
+    expect(initActionFull(79, 10, 1, 0, 1, 0, 180).localizedDetail(300, prop)).toContain('Boundary Thunder');
+    expect(initActionFull(9, 11, 0, 0, 4, 0, 9.5).localizedDetail(300, prop)).toContain('Absolute Acedia');
+    expect(initActionFull(9, 12, 0, 0, 30, 30, 18.5).localizedDetail(300, prop)).toContain('Sacred Purifying Light');
+    expect(initActionFull(9, 801, 0, 0, 3.6, 3.6, 18.5).localizedDetail(300, prop)).toContain('Frostbite');
+    expect(initActionFull(9, 802, 0, 0, 12, 12, 18.5).localizedDetail(300, prop)).toContain('Frost Erosion');
+    expect(initActionFull(8, 12, 0, 0, 0, 0, 12).localizedDetail(300, prop)).toContain('Strong Stun');
   });
 });

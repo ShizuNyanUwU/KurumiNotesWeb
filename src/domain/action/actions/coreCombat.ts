@@ -765,6 +765,12 @@ export class PassiveAction extends ActionParameter {
       case 5:
         this.propertyKey = PropertyKey.magicDef;
         break;
+      case 6:
+        this.propertyKey = PropertyKey.physicalCritical;
+        break;
+      case 7:
+        this.propertyKey = PropertyKey.magicCritical;
+        break;
       default:
         this.propertyKey = PropertyKey.unknown;
         break;
@@ -854,16 +860,36 @@ export class DispelAction extends ActionParameter {
   }
 
   override localizedDetail(level: number, property: Property): string {
-    const typeLabel =
-      this.actionDetail1 === 1
-        ? getString('buffs')
-        : this.actionDetail1 === 2
-          ? getString('debuffs')
-          : this.actionDetail1 === 3
-            ? getString('status_up_buffs')
-            : this.actionDetail1 === 10
-              ? getString('barriers')
-              : getString('unknown');
+    let typeLabel: string;
+    if (this.actionDetail1 === 1) {
+      typeLabel = getString('buffs');
+    } else if (this.actionDetail1 === 2) {
+      typeLabel = getString('debuffs');
+    } else if (this.actionDetail1 === 3) {
+      typeLabel = getString('status_up_buffs');
+    } else if (this.actionDetail1 === 10) {
+      typeLabel = getString('barriers');
+    } else if (this.actionDetail1 === 20) {
+      const v4 = Math.trunc(this.actionValue4.value);
+      if (v4 > 0) {
+        const auraType =
+          v4 === 1 ? 100 : v4 >= 1000 ? Math.trunc((v4 % 1000) / 10) : Math.trunc(v4 / 10);
+        let isReduce = v4 % 10 === 1;
+        if (auraType >= 14 && auraType <= 17) {
+          isReduce = !isReduce;
+        }
+        const stat = auraTypeDescription(auraType);
+        typeLabel = stat
+          ? isReduce
+            ? getWebString('dispelStatDebuff', stat)
+            : getWebString('dispelStatBuff', stat)
+          : getWebString('dispelSpecified');
+      } else {
+        typeLabel = getWebString('dispelSpecified');
+      }
+    } else {
+      typeLabel = getString('unknown');
+    }
     return getString(
       'Clear_all_s1_on_s2_with_chance_s3',
       typeLabel,
