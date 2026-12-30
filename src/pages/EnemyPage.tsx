@@ -5,6 +5,7 @@ import {
   Info,
   Layers,
   Loader2,
+  Lock,
   Shield,
   ShieldAlert,
   Sparkles,
@@ -19,6 +20,7 @@ import { IconImg } from '../components/IconImg';
 import { SkillCard } from '../components/SkillCard';
 import { loadEnemiesByIds } from '../db/queries/pve';
 import {
+  calcMinDefCutPct,
   formatCompactHp,
   formatLargeNumber,
   getEffectiveAtkSummary,
@@ -290,8 +292,16 @@ export function EnemyPage() {
                 value={defSummary?.pDefText ?? '0'}
                 sub={
                   defSummary && !defSummary.isMultiTarget
-                    ? `${w.physDmgCutLabel}: ${(enemy.property.getPhysicalDamageCut() * 100).toFixed(1)}%`
-                    : `${enemy.parts.length} ${w.partsCount}`
+                    ? `${w.physDmgCutLabel}: ${(enemy.property.getPhysicalDamageCut() * 100).toFixed(1)}%${
+                        enemy.unDebuffableDef > 0
+                          ? ` · ${w.unDebuffableDefShort} +${formatLargeNumber(enemy.unDebuffableDef)}`
+                          : ''
+                      }`
+                    : `${enemy.parts.length} ${w.partsCount}${
+                        enemy.unDebuffableDef > 0
+                          ? ` · ${w.unDebuffableDefShort} +${formatLargeNumber(enemy.unDebuffableDef)}`
+                          : ''
+                      }`
                 }
               />
               <StatTile
@@ -300,8 +310,16 @@ export function EnemyPage() {
                 value={defSummary?.mDefText ?? '0'}
                 sub={
                   defSummary && !defSummary.isMultiTarget
-                    ? `${w.magDmgCutLabel}: ${(enemy.property.getMagicalDamageCut() * 100).toFixed(1)}%`
-                    : `${enemy.parts.length} ${w.partsCount}`
+                    ? `${w.magDmgCutLabel}: ${(enemy.property.getMagicalDamageCut() * 100).toFixed(1)}%${
+                        enemy.unDebuffableMagicDef > 0
+                          ? ` · ${w.unDebuffableDefShort} +${formatLargeNumber(enemy.unDebuffableMagicDef)}`
+                          : ''
+                      }`
+                    : `${enemy.parts.length} ${w.partsCount}${
+                        enemy.unDebuffableMagicDef > 0
+                          ? ` · ${w.unDebuffableDefShort} +${formatLargeNumber(enemy.unDebuffableMagicDef)}`
+                          : ''
+                      }`
                 }
               />
               <StatTile
@@ -325,6 +343,32 @@ export function EnemyPage() {
                 value={formatLargeNumber(enemy.property.energyReduceRate)}
               />
             </div>
+
+            {(enemy.unDebuffableDef > 0 || enemy.unDebuffableMagicDef > 0) && (
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-300/80 bg-amber-50/90 px-3.5 py-2.5 text-xs dark:border-amber-500/40 dark:bg-amber-500/10">
+                <Lock className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                <div className="flex flex-wrap items-center gap-2">
+                  {enemy.unDebuffableDef > 0 && (
+                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/80 px-2.5 py-1 font-semibold text-amber-900 tabular-nums shadow-2xs dark:bg-slate-900/70 dark:text-amber-200">
+                      <span>{w.unDebuffableDefLabel}:</span>
+                      <span className="font-bold">+{formatLargeNumber(enemy.unDebuffableDef)}</span>
+                      <span className="text-[11px] font-medium text-amber-700/80 dark:text-amber-300/80">
+                        ({w.minDmgCutLabel} {calcMinDefCutPct(enemy.unDebuffableDef).toFixed(1)}%)
+                      </span>
+                    </span>
+                  )}
+                  {enemy.unDebuffableMagicDef > 0 && (
+                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/80 px-2.5 py-1 font-semibold text-amber-900 tabular-nums shadow-2xs dark:bg-slate-900/70 dark:text-amber-200">
+                      <span>{w.unDebuffableMagicDefLabel}:</span>
+                      <span className="font-bold">+{formatLargeNumber(enemy.unDebuffableMagicDef)}</span>
+                      <span className="text-[11px] font-medium text-amber-700/80 dark:text-amber-300/80">
+                        ({w.minDmgCutLabel} {calcMinDefCutPct(enemy.unDebuffableMagicDef).toFixed(1)}%)
+                      </span>
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
 
             {enemy.talentWeakness && (
               <ElementalWeaknessBadges weakness={enemy.talentWeakness} />

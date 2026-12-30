@@ -57,14 +57,23 @@ function chunkArray<T>(arr: T[], size = 400): T[][] {
   return out;
 }
 
+interface UnDebuffableDefSpec {
+  slot: number;
+  detail1: 1020 | 1040;
+  v2: number;
+  v3: number;
+}
+
 let cachedTables: Set<string> | null = null;
 const cachedColumns = new Map<string, Set<string>>();
 let cachedAilmentNames: Map<number, string> | null = null;
+let cachedUnDebuffableSpecs: Map<number, UnDebuffableDefSpec[]> | null = null;
 
 export function clearPveQueryCache(): void {
   cachedTables = null;
   cachedColumns.clear();
   cachedAilmentNames = null;
+  cachedUnDebuffableSpecs = null;
 }
 
 async function getTables(): Promise<Set<string>> {
@@ -292,6 +301,201 @@ async function loadTalentWeaknessMap(
   return out;
 }
 
+async function loadUnDebuffableSkillSpecs(
+  tables: Set<string>,
+): Promise<Map<number, UnDebuffableDefSpec[]>> {
+  if (cachedUnDebuffableSpecs) return cachedUnDebuffableSpecs;
+  const specMap = new Map<number, UnDebuffableDefSpec[]>();
+  if (!tables.has('skill_action') || !tables.has('skill_data') || !tables.has('unit_skill_data')) {
+    cachedUnDebuffableSpecs = specMap;
+    return specMap;
+  }
+
+  const actionRows = await dbClient.query(
+    `SELECT action_id, action_detail_1, action_value_2, action_value_3
+     FROM skill_action
+     WHERE action_type = 10 AND action_detail_1 IN (1020, 1040)`,
+  );
+  if (actionRows.length === 0) {
+    cachedUnDebuffableSpecs = specMap;
+    return specMap;
+  }
+
+  const actionInfo = new Map<number, { detail1: 1020 | 1040; v2: number; v3: number }>();
+  for (const r of actionRows) {
+    const d1 = asNum(r.action_detail_1);
+    if (d1 !== 1020 && d1 !== 1040) continue;
+    actionInfo.set(asNum(r.action_id), {
+      detail1: d1,
+      v2: asNum(r.action_value_2),
+      v3: asNum(r.action_value_3),
+    });
+  }
+
+  const actionIdCsv = [...actionInfo.keys()].join(',');
+  const skillCols = await getTableColumns('skill_data');
+  const maxActSlot = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((i) => skillCols.has(`action_${i}`));
+  if (maxActSlot.length === 0) {
+    cachedUnDebuffableSpecs = specMap;
+    return specMap;
+  }
+
+  const actWhere = maxActSlot.map((i) => `action_${i} IN (${actionIdCsv})`).join(' OR ');
+  const actSelect = maxActSlot.map((i) => `action_${i}`).join(', ');
+  const skillRows = await dbClient.query(
+    `SELECT skill_id, ${actSelect} FROM skill_data WHERE ${actWhere}`,
+  );
+  const skillToSpecs = new Map<number, { detail1: 1020 | 1040; v2: number; v3: number }[]>();
+  for (const r of skillRows) {
+    const sid = asNum(r.skill_id);
+    const list: { detail1: 1020 | 1040; v2: number; v3: number }[] = [];
+    for (const i of maxActSlot) {
+      const info = actionInfo.get(asNum(r[`action_${i}`]));
+      if (info) list.push(info);
+    }
+    if (list.length > 0) skillToSpecs.set(sid, list);
+  }
+  if (skillToSpecs.size === 0) {
+    cachedUnDebuffableSpecs = specMap;
+    return specMap;
+  }
+
+  const skillIdCsv = [...skillToSpecs.keys()].join(',');
+  const unitSkillCols = await getTableColumns('unit_skill_data');
+  const mainSlots = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((i) =>
+    unitSkillCols.has(`main_skill_${i}`),
+  );
+  if (mainSlots.length > 0) {
+    const msSelect = mainSlots.map((i) => `main_skill_${i}`).join(', ');
+    const msWhere = mainSlots.map((i) => `main_skill_${i} IN (${skillIdCsv})`).join(' OR ');
+    const unitSkillRows = await dbClient.query(
+      `SELECT unit_id, ${msSelect} FROM unit_skill_data WHERE ${msWhere}`,
+    );
+    for (const r of unitSkillRows) {
+      const uid = asNum(r.unit_id);
+      const specs: UnDebuffableDefSpec[] = specMap.get(uid) ?? [];
+      for (const slot of mainSlots) {
+        const sList = skillToSpecs.get(asNum(r[`main_skill_${slot}`]));
+        if (!sList) continue;
+        for (const item of sList) {
+          specs.push({ slot, detail1: item.detail1, v2: item.v2, v3: item.v3 });
+        }
+      }
+      if (specs.length > 0) specMap.set(uid, specs);
+    }
+  }
+
+  cachedUnDebuffableSpecs = specMap;
+  return specMap;
+}
+
+async function loadUnDebuffableDefMap(
+  tables: Set<string>,
+  enemyIds: number[],
+): Promise<Map<number, { pDef: number; mDef: number }>> {
+  const out = new Map<number, { pDef: number; mDef: number }>();
+  const uniqueIds = [...new Set(enemyIds.filter((id) => id > 0))];
+  if (uniqueIds.length === 0 || !tables.has('extra_effect_data')) return out;
+
+  const targetToEnemies = new Map<number, Set<number>>();
+  const addTarget = (targetVal: number, enemyId: number) => {
+    if (targetVal <= 0) return;
+    const set = targetToEnemies.get(targetVal) ?? new Set<number>();
+    set.add(enemyId);
+    targetToEnemies.set(targetVal, set);
+  };
+
+  // Clan Battle (content_type = 9) keys extra_effect_data.target_value_1 by enemy_id
+  for (const eid of uniqueIds) {
+    addTarget(eid, eid);
+  }
+
+  // Deep Quest (43), Abyss Raid (46/47), Secret Dungeon / Dungeon Pattern (2), etc. key by wave_group_id
+  const waveTables = [
+    'wave_group_data',
+    'talent_quest_wave_group_data',
+    'abyss_wave_group_data',
+    'labyrinth_wave_group_data',
+  ];
+  for (const tbl of waveTables) {
+    if (!tables.has(tbl)) continue;
+    for (const chunk of chunkArray(uniqueIds, 200)) {
+      const csv = chunk.join(',');
+      const rows = await dbClient.query(
+        `SELECT wave_group_id, enemy_id_1, enemy_id_2, enemy_id_3, enemy_id_4, enemy_id_5
+         FROM ${tbl}
+         WHERE enemy_id_1 IN (${csv}) OR enemy_id_2 IN (${csv}) OR enemy_id_3 IN (${csv}) OR enemy_id_4 IN (${csv}) OR enemy_id_5 IN (${csv})`,
+      );
+      const idSet = new Set(chunk);
+      for (const r of rows) {
+        const wid = asNum(r.wave_group_id);
+        for (let i = 1; i <= 5; i++) {
+          const eid = asNum(r[`enemy_id_${i}`]);
+          if (idSet.has(eid)) addTarget(wid, eid);
+        }
+      }
+    }
+  }
+
+  const allTargets = [...targetToEnemies.keys()];
+  const enemyToDummies = new Map<number, Set<number>>();
+  const allDummyIds = new Set<number>();
+
+  for (const chunk of chunkArray(allTargets, 400)) {
+    const rows = await dbClient.query(
+      `SELECT target_value_1, enemy_id_1, enemy_id_2, enemy_id_3, enemy_id_4, enemy_id_5
+       FROM extra_effect_data
+       WHERE target_value_1 IN (${chunk.join(',')})`,
+    );
+    for (const r of rows) {
+      const tv1 = asNum(r.target_value_1);
+      const linkedEnemies = targetToEnemies.get(tv1);
+      if (!linkedEnemies) continue;
+      for (let i = 1; i <= 5; i++) {
+        const did = asNum(r[`enemy_id_${i}`]);
+        if (did <= 0) continue;
+        allDummyIds.add(did);
+        for (const eid of linkedEnemies) {
+          const dSet = enemyToDummies.get(eid) ?? new Set<number>();
+          dSet.add(did);
+          enemyToDummies.set(eid, dSet);
+        }
+      }
+    }
+  }
+
+  if (allDummyIds.size === 0) return out;
+
+  const [specMap, dummyParams] = await Promise.all([
+    loadUnDebuffableSkillSpecs(tables),
+    fetchEnemyParamRows(tables, [...allDummyIds]),
+  ]);
+
+  for (const [eid, dummySet] of enemyToDummies.entries()) {
+    let pDef = 0;
+    let mDef = 0;
+    for (const did of dummySet) {
+      const dRow = dummyParams.get(did);
+      if (!dRow) continue;
+      const specs = specMap.get(asNum(dRow.unit_id));
+      if (!specs) continue;
+      for (const sp of specs) {
+        const lv = asNum(dRow[`main_skill_lv_${sp.slot}`]);
+        if (lv <= 0) continue;
+        const val = Math.round(sp.v2 + sp.v3 * lv);
+        if (val <= 0) continue;
+        if (sp.detail1 === 1020) pDef += val;
+        else if (sp.detail1 === 1040) mDef += val;
+      }
+    }
+    if (pDef > 0 || mDef > 0) {
+      out.set(eid, { pDef, mDef });
+    }
+  }
+
+  return out;
+}
+
 /**
  * Loads full Enemy objects including 64-bit safe HP, multi-target child parts
  * from enemy_m_parts, attack patterns, enemy skills (with 90 ActionParameter engine),
@@ -425,9 +629,13 @@ export async function loadEnemiesByIds(enemyIds: number[]): Promise<Map<number, 
     }
   }
 
-  // 6. Fetch ailment resistances & elemental weaknesses
-  const resistMap = await loadResistMap(tables, [...resistIdSet]);
-  const weaknessMap = await loadTalentWeaknessMap(tables, [...paramMap.keys()]);
+  // 6. Fetch ailment resistances, elemental weaknesses & un-debuffable DEF
+  const allParamIds = [...paramMap.keys()];
+  const [resistMap, weaknessMap, unDebuffableMap] = await Promise.all([
+    loadResistMap(tables, [...resistIdSet]),
+    loadTalentWeaknessMap(tables, allParamIds),
+    loadUnDebuffableDefMap(tables, allParamIds),
+  ]);
 
   // 7. Build Enemy objects (with memoization so parent links to built parts)
   const built = new Map<number, Enemy>();
@@ -522,6 +730,8 @@ export async function loadEnemiesByIds(enemyIds: number[]): Promise<Map<number, 
       skills,
       resistList: resistStatusId > 0 ? (resistMap.get(resistStatusId) ?? []) : [],
       talentWeakness: weaknessMap.get(enemyId) ?? null,
+      unDebuffableDef: unDebuffableMap.get(enemyId)?.pDef ?? 0,
+      unDebuffableMagicDef: unDebuffableMap.get(enemyId)?.mDef ?? 0,
       summonEnemyIds: [...summonEnemyIdSet],
     };
 

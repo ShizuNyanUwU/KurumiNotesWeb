@@ -327,6 +327,10 @@ export interface WebStringTable {
   labyrinthExtreme: string;
   labyrinthNormal: string;
   waveRepeatsLabel: string;
+  unDebuffableDefLabel: string;
+  unDebuffableMagicDefLabel: string;
+  unDebuffableDefShort: string;
+  minDmgCutLabel: string;
 }
 
 export const WEB_STRINGS: Record<Locale, WebStringTable> = {
@@ -652,6 +656,10 @@ export const WEB_STRINGS: Record<Locale, WebStringTable> = {
     labyrinthExtreme: 'Extreme',
     labyrinthNormal: 'Normal',
     waveRepeatsLabel: '{n}× stages',
+    unDebuffableDefLabel: 'Un-debuffable P.DEF',
+    unDebuffableMagicDefLabel: 'Un-debuffable M.DEF',
+    unDebuffableDefShort: 'Locked',
+    minDmgCutLabel: 'Min Cut',
   },
   ja: {
     dbSetupTitle: 'ゲームデータベースを読み込む',
@@ -975,6 +983,10 @@ export const WEB_STRINGS: Record<Locale, WebStringTable> = {
     labyrinthExtreme: 'EXTREME',
     labyrinthNormal: 'NORMAL',
     waveRepeatsLabel: '{n}ステージ',
+    unDebuffableDefLabel: '物防下限（ダウン不可）',
+    unDebuffableMagicDefLabel: '魔防下限（ダウン不可）',
+    unDebuffableDefShort: '下限',
+    minDmgCutLabel: '最低軽減',
   },
   zh: {
     dbSetupTitle: '加载游戏数据库',
@@ -1298,6 +1310,10 @@ export const WEB_STRINGS: Record<Locale, WebStringTable> = {
     labyrinthExtreme: 'EXTREME',
     labyrinthNormal: 'NORMAL',
     waveRepeatsLabel: '{n}关卡',
+    unDebuffableDefLabel: '物防下限（不可降低）',
+    unDebuffableMagicDefLabel: '魔防下限（不可降低）',
+    unDebuffableDefShort: '下限',
+    minDmgCutLabel: '最低减伤',
   },
   ko: {
     dbSetupTitle: '게임 데이터베이스 불러오기',
@@ -1621,5 +1637,9 @@ export const WEB_STRINGS: Record<Locale, WebStringTable> = {
     labyrinthExtreme: 'EXTREME',
     labyrinthNormal: 'NORMAL',
     waveRepeatsLabel: '{n}스테이지',
+    unDebuffableDefLabel: '물방 하한 (감소 불가)',
+    unDebuffableMagicDefLabel: '마방 하한 (감소 불가)',
+    unDebuffableDefShort: '하한',
+    minDmgCutLabel: '최소 감소',
   },
 };

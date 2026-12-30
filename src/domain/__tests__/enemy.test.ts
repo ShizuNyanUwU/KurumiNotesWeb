@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildPartLabel,
+  calcMinDefCutPct,
   cleanEnemyComment,
   formatCompactHp,
   formatLargeNumber,
@@ -38,6 +39,8 @@ function makeEnemy(overrides: Partial<Enemy> & { hp?: number; def?: number; magi
     skills: [],
     resistList: [],
     talentWeakness: null,
+    unDebuffableDef: overrides.unDebuffableDef ?? 0,
+    unDebuffableMagicDef: overrides.unDebuffableMagicDef ?? 0,
     summonEnemyIds: [],
   };
 }
@@ -127,5 +130,12 @@ describe('Enemy domain (Android boss bug fixes)', () => {
 
   it('cleans JP enemy comment line breaks and bullet markers', () => {
     expect(cleanEnemyComment('Line1\\n　Line2・ItemA・ItemB')).toBe('Line1\nLine2\n・ItemA\n・ItemB');
+  });
+
+  it('computes minimum damage cut percentage from un-debuffable DEF', () => {
+    expect(calcMinDefCutPct(0)).toBe(0);
+    expect(calcMinDefCutPct(100)).toBeCloseTo(50, 5);
+    expect(calcMinDefCutPct(350)).toBeCloseTo(77.7778, 3);
+    expect(calcMinDefCutPct(1300)).toBeCloseTo(92.8571, 3);
   });
 });

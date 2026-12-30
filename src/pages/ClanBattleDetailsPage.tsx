@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, useParams } from 'react-router-dom';
-import { ArrowLeft, CalendarDays, Layers, Loader2, Shield, Swords } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Layers, Loader2, Lock, Shield, Swords } from 'lucide-react';
 import { DbSetupView } from '../components/DbSetupView';
 import { ElementalWeaknessBadges } from '../components/ElementalWeaknessBadges';
 import { IconImg } from '../components/IconImg';
@@ -213,8 +213,16 @@ export function ClanBattleDetailsPage() {
                           <Shield className="h-3 w-3 text-sky-500" />
                           <span>{t('text_physical_def').trim()}</span>
                         </div>
-                        <div className="mt-0.5 text-sm font-bold text-slate-900 tabular-nums dark:text-white">
-                          {defSummary.pDefText}
+                        <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5 text-sm font-bold text-slate-900 tabular-nums dark:text-white">
+                          <span>{defSummary.pDefText}</span>
+                          {enemy.unDebuffableDef > 0 && (
+                            <span
+                              className="inline-flex items-center gap-0.5 rounded bg-amber-100 px-1 py-0.2 text-[10px] font-bold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300"
+                              title={`${w.unDebuffableDefLabel}: +${formatLargeNumber(enemy.unDebuffableDef)}`}
+                            >
+                              <Lock className="h-2.5 w-2.5" />+{formatLargeNumber(enemy.unDebuffableDef)}
+                            </span>
+                          )}
                         </div>
                       </div>
                       <div className="rounded-xl bg-slate-50 px-3 py-2 dark:bg-slate-800/70">
@@ -222,8 +230,16 @@ export function ClanBattleDetailsPage() {
                           <Shield className="h-3 w-3 text-violet-500" />
                           <span>{t('text_magical_def').trim()}</span>
                         </div>
-                        <div className="mt-0.5 text-sm font-bold text-slate-900 tabular-nums dark:text-white">
-                          {defSummary.mDefText}
+                        <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5 text-sm font-bold text-slate-900 tabular-nums dark:text-white">
+                          <span>{defSummary.mDefText}</span>
+                          {enemy.unDebuffableMagicDef > 0 && (
+                            <span
+                              className="inline-flex items-center gap-0.5 rounded bg-amber-100 px-1 py-0.2 text-[10px] font-bold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300"
+                              title={`${w.unDebuffableMagicDefLabel}: +${formatLargeNumber(enemy.unDebuffableMagicDef)}`}
+                            >
+                              <Lock className="h-2.5 w-2.5" />+{formatLargeNumber(enemy.unDebuffableMagicDef)}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>

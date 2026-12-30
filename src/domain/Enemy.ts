@@ -61,7 +61,13 @@ export interface Enemy {
   skills: Skill[];
   resistList: EnemyResistEntry[];
   talentWeakness: [number, number, number, number, number] | null;
+  unDebuffableDef: number;
+  unDebuffableMagicDef: number;
   summonEnemyIds: number[];
+}
+
+export function calcMinDefCutPct(lockedDef: number): number {
+  return lockedDef > 0 ? (lockedDef / (lockedDef + 100)) * 100 : 0;
 }
 
 export function getEnemyIconUrl(prefabId: number, imageCdnBase: string): string {

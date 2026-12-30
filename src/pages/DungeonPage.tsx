@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { Castle, Layers, Loader2, Search, Shield } from 'lucide-react';
+import { Castle, Layers, Loader2, Lock, Search, Shield } from 'lucide-react';
 import { DbSetupView } from '../components/DbSetupView';
 import { ElementalWeaknessBadges } from '../components/ElementalWeaknessBadges';
 import { IconImg } from '../components/IconImg';
@@ -161,8 +161,16 @@ export function DungeonPage() {
                       <Shield className="h-2.5 w-2.5 text-sky-500" />
                       DEF
                     </div>
-                    <div className="truncate font-bold text-slate-900 tabular-nums dark:text-white" title={defSummary.pDefText}>
-                      {defSummary.pDefText}
+                    <div className="flex flex-wrap items-baseline gap-1 font-bold text-slate-900 tabular-nums dark:text-white" title={defSummary.pDefText}>
+                      <span className="truncate">{defSummary.pDefText}</span>
+                      {lead.unDebuffableDef > 0 && (
+                        <span
+                          className="inline-flex items-center gap-0.5 rounded bg-amber-100 px-1 text-[10px] font-bold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300"
+                          title={`${w.unDebuffableDefLabel}: +${formatLargeNumber(lead.unDebuffableDef)}`}
+                        >
+                          <Lock className="h-2.5 w-2.5" />+{formatLargeNumber(lead.unDebuffableDef)}
+                        </span>
+                      )}
                     </div>
                   </div>
                   <div className="rounded-lg bg-slate-50 px-2.5 py-1.5 dark:bg-slate-800/70">
@@ -170,8 +178,16 @@ export function DungeonPage() {
                       <Shield className="h-2.5 w-2.5 text-violet-500" />
                       MDEF
                     </div>
-                    <div className="truncate font-bold text-slate-900 tabular-nums dark:text-white" title={defSummary.mDefText}>
-                      {defSummary.mDefText}
+                    <div className="flex flex-wrap items-baseline gap-1 font-bold text-slate-900 tabular-nums dark:text-white" title={defSummary.mDefText}>
+                      <span className="truncate">{defSummary.mDefText}</span>
+                      {lead.unDebuffableMagicDef > 0 && (
+                        <span
+                          className="inline-flex items-center gap-0.5 rounded bg-amber-100 px-1 text-[10px] font-bold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300"
+                          title={`${w.unDebuffableMagicDefLabel}: +${formatLargeNumber(lead.unDebuffableMagicDef)}`}
+                        >
+                          <Lock className="h-2.5 w-2.5" />+{formatLargeNumber(lead.unDebuffableMagicDef)}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
